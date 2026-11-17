@@ -28,6 +28,10 @@
   --review-700: 146 64 14; /* #92400E */
   --danger-100: 251 228 228; /* #FBE4E4 */
   --danger-600: 185 28 28; /* #B91C1C */
+  /* Séries de Turno nos gráficos (validadas p/ daltonismo sobre o card). */
+  --shift-manha: 47 122 58; /* #2F7A3A */
+  --shift-tarde: 37 99 235; /* #2563EB */
+  --shift-unica: 184 50 110; /* #B8326E */
 }
 
 /* Tema escuro: marrons profundos e tinta off-white quente; card um pouco mais
@@ -53,6 +57,9 @@
   --review-700: 227 168 96; /* #E3A860 */
   --danger-100: 61 27 27; /* #3D1B1B */
   --danger-600: 224 102 102; /* #E06666 */
+  --shift-manha: 78 154 87; /* #4E9A57 */
+  --shift-tarde: 91 139 234; /* #5B8BEA */
+  --shift-unica: 208 96 143; /* #D0608F */
 }
 
 @layer base {

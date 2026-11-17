@@ -106,7 +106,7 @@ export default function App() {
             <Route path="/leite/*" element={<LeitePage />} />
             <Route path="/rebanho" element={<RebanhoPage />} />
             <Route path="/rebanho/:animalId" element={<AnimalPage />} />
-            <Route path="/analise" element={<AnalisePage />} />
+            <Route path="/analise/*" element={<AnalisePage />} />
             <Route path="/mapa" element={<MapaPage />} />
             <Route path="/jogo" element={<JogoPage />} />
             <Route path="/estoque" element={<EstoquePage />} />

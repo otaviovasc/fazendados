@@ -330,6 +330,46 @@ registra auditoria com ator administrativo, sem armazenar senha ou hash na
 auditoria. Essa permissão global fica restrita às rotas administrativas;
 o escopo operacional continua vindo da sessão de cada Usuário.
 
+### D-043 — Análise em abas: Visão geral e Produção individual
+
+A rota `/analise` passa a ter duas abas: **Visão geral** (`/analise/geral`) e
+**Produção individual** (`/analise/producao-individual`). A Visão geral resume
+Produção diária, Coleta, Diferença observada (somente nos dias com os dois
+registros) e Resultado de caixa; a soma das Medições individuais deixa de
+aparecer no gráfico da Fazenda, pois não equivale à Produção diária.
+
+Produção individual é uma consulta somente leitura sobre os Controles
+leiteiros, Medições individuais, Animais, Lotes e Lotações já carregados pela
+Sessão; não cria fatos nem altera registros. Regras:
+
+- Atalhos de período contam Controles (último, últimos 3, últimos 6, todos),
+  não dias corridos, no escopo do Lote/Turno filtrado; a tela mostra as datas
+  exatas e um aviso quando o último Controle tem mais de 14 dias. Filtros,
+  seção, ordenação e modo do gráfico ficam na URL e valem para todos os
+  números. Cada opção de filtro mostra o que existe nela; escolher um Lote
+  sem o Turno selecionado volta para o dia inteiro.
+- Litros/dia só existe em dia completo (todas as ordenhas do Lote medidas) e é
+  sempre exibido por Lote, porque Lotes de 1 e 2 ordenhas não se comparam.
+  Com filtro de Turno, a métrica passa a ser a média por ordenha.
+- “Último Controle × anterior” compara os mesmos Animais nos dois Controles
+  comparáveis mais recentes do Lote, declarando datas puladas; variação abaixo
+  de 3% é descrita como praticamente estável.
+- Destaque de Animal: (último valor − mediana dos seus valores nos até 3
+  Controles anteriores do Lote, mínimo 2) − variação típica do Lote; destacado
+  com afastamento ≥ 2 L/dia (Lote de 2 ordenhas) ou ≥ 1,5 L (1 ordenha ou
+  Turno) e ≥ 15% da referência. A referência pode vir de antes do período.
+- Leitura para conferir: ≥ 2 L e ≥ 30% da mediana do próprio Animal no Turno
+  (mínimo 3), manhã × tarde fora da faixa usual do Lote (Tukey) com diferença
+  ≥ 2 L, ou 0,0 L registrado.
+- Posição no Lote: Animal abaixo/acima da mediana do Lote em todas as datas
+  comparadas (mínimo 3) é listado como fato, sem motivo atribuído.
+- Cobertura da sessão = Animais da Lotação medidos ÷ Animais com Lotação no
+  Lote na data (Controles concluídos). Cobertura do Animal usa só as datas em
+  que ele era esperado ou foi medido. Medição sem nenhuma Lotação na data é
+  informativa; Medição com Lotação em outro Lote é apontada para conferir.
+- Lacunas ficam separadas de produção baixa e nunca viram zero. Textos são
+  observações para conferir, sem causa, saúde ou fase da lactação.
+
 ## Pendentes
 
 | ID | Decisão | Recomendação atual |

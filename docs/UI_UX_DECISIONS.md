@@ -37,6 +37,16 @@ abertas. Mudanças aqui exigem nova decisão registrada em `docs/DECISIONS.md`.
 - **HUD com resumo do dia:** o /jogo exibe um resumo do dia (produção, trato,
   pendências) e as Instalações oferecem atalho de registro pelo Assistente.
 
+## Análise
+
+- Duas abas (D-043): **Visão geral** da Fazenda e **Produção individual**, o
+  relatório dos Controles leiteiros com filtros de período, Lote, Turno, Animal
+  e “dados suficientes”, sempre visíveis como chips removíveis.
+- Todo indicador derivado traz o selo “calculado”, a fórmula em um toque, o
+  período e a amostra. Altas e quedas usam cor neutra: são observações.
+- Seções do relatório: Evolução, Lotes, Animais, Mudanças, Lacunas e
+  Registros (Medições brutas, com exportação CSV).
+
 ## Captura, Proposta e Registro
 
 A pessoa sempre sabe em qual estado está:
