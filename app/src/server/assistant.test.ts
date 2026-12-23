@@ -978,3 +978,20 @@ test('RegisterAnimal permite mesmo nome quando os dois brincos são distintos', 
 
   assert.equal(tx.state.animals.length, 2);
 });
+
+test('RegisterAnimal cadastra só o brinco com zeros à esquerda e exige ao menos um campo', async () => {
+  const tx = createMemoryTx({ proposal: proposal('coleta', []) });
+  const input = { type: 'RegisterAnimal', date: '2026-08-04' } as const;
+
+  await assert.rejects(
+    executeCommand(tx, auth, { ...input, name: ' ', tag: ' ' }),
+    (error: unknown) => error instanceof ApiError && error.code === 'ANIMAL_IDENTITY_REQUIRED',
+  );
+  const result = await executeCommand(tx, auth, actionSchema.parse({ ...input, tag: ' 008 ' })) as {
+    animal: { name: string; tag: string };
+  };
+  assert.equal(result.animal.name, '008');
+  assert.equal(result.animal.tag, '008');
+  assert.equal(tx.state.animals.length, 1);
+  assert.equal(tx.state.audits.length, 1);
+});

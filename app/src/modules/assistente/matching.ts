@@ -1,3 +1,4 @@
+import { animalGivenName, animalLabel } from "../../domain/animalIdentity";
 import type { Animal } from "../../domain/types";
 
 /**
@@ -95,13 +96,22 @@ export function matchAnimalLabel(rawLabel: string, animals: Animal[]): MatchResu
   const norm = normalizeLabel(rawLabel);
   if (!norm) return { status: "nao", animal: null, suggestions: [] };
 
-  // 1) Exata: nome ou brinco idênticos (caixa/acentos tolerados).
-  const exact = active.find(
-    (a) =>
-      normalizeLabel(a.name) === norm ||
-      (a.tag !== undefined && a.tag !== "" && normalizeLabel(a.tag) === norm)
+  // Nome, brinco e rótulo completo podem identificar o Animal.
+  const exact = active.filter((a) =>
+    [a.name, a.tag, animalGivenName(a), animalLabel(a)].some((value) => value && normalizeLabel(value) === norm)
   );
-  if (exact) return { status: "exata", animal: exact, suggestions: [] };
+  if (exact.length === 1) return { status: "exata", animal: exact[0], suggestions: [] };
+  if (exact.length > 1) {
+    return {
+      status: "nao",
+      animal: null,
+      suggestions: exact.slice(0, 3).map((animal) => ({
+        animal,
+        via: normalizeLabel(animal.tag ?? "") === norm ? "brinco" : "nome",
+        highlight: norm,
+      })),
+    };
+  }
 
   const byId = new Map<string, Candidate>();
   /** Soma pontos; guarda o melhor via/highlight (regra mais forte que casou). */
@@ -184,21 +194,11 @@ export function matchAnimalLabel(rawLabel: string, animals: Animal[]): MatchResu
   return { status: "nao", animal: null, suggestions };
 }
 
-/**
- * Palpite inicial (editável) para o cadastro inline a partir do rótulo cru.
- * "brinco 300" → nome "300", brinco "300"; "mimosa" → nome "Mimosa".
- */
+/** Palpite editável para o cadastro inline a partir do rótulo original. */
 export function guessNewAnimal(rawLabel: string): { name: string; tag: string } {
   const clean = rawLabel.trim().replace(/\s+/g, " ");
-  const digits = digitsOf(clean);
-  const withoutStop = clean
-    .split(" ")
-    .filter((w) => !STOP_WORDS.has(normalizeLabel(w)))
-    .join(" ")
-    .trim();
-  const base = withoutStop || clean;
-  return {
-    name: base.replace(/^./, (c) => c.toUpperCase()),
-    tag: digits,
-  };
+  const explicit = /^(?:brinco +)?(\d+)(?: *[-–] *(.+))?$/i.exec(clean);
+  if (explicit) return { name: explicit[2] ?? "", tag: explicit[1] };
+  const base = clean.replace(/^(?:vaca|brinco) /i, "");
+  return { name: base.replace(/^./, (c) => c.toUpperCase()), tag: "" };
 }

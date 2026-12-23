@@ -1,3 +1,4 @@
+import { animalLabel } from "../../../domain/animalIdentity";
 import { useMemo, useState } from "react";
 import { Download, Search, Table2 } from "lucide-react";
 import type { FarmState } from "../../../domain/types";
@@ -20,7 +21,7 @@ export function Registros({ report, state }: { report: Report; state: FarmState 
   const rows = useMemo(() => {
     const q = normalize(query.trim());
     if (!q) return report.records;
-    return report.records.filter((r) => normalize(r.animalName).includes(q) || (r.animalTag && normalize(r.animalTag).includes(q)));
+    return report.records.filter((r) => normalize(r.animalName).includes(q) || normalize(animalLabel({ name: r.animalName, tag: r.animalTag })).includes(q));
   }, [report.records, query]);
 
   const download = () => {
@@ -67,7 +68,7 @@ export function Registros({ report, state }: { report: Report; state: FarmState 
                 <span className="hidden md:block text-ink-soft">{r.groupName}</span>
                 <span className="hidden md:flex items-center gap-1.5 text-ink-soft"><ShiftDot shift={r.shift} />{SHIFT_NAME[r.shift]}</span>
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{r.animalName}{r.animalTag && <span className="text-xs text-ink-faint font-normal"> · {r.animalTag}</span>}</p>
+                  <p className="font-medium truncate">{animalLabel({ name: r.animalName, tag: r.animalTag })}</p>
                   <p className="md:hidden text-xs text-ink-faint flex items-center gap-1.5">
                     <span className="tnum">{formatDay(r.date)}</span> · {r.groupName} · <ShiftDot shift={r.shift} />{SHIFT_NAME[r.shift]}
                   </p>

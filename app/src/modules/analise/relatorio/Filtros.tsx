@@ -1,3 +1,4 @@
+import { animalLabel } from "../../../domain/animalIdentity";
 import { useMemo, useState, type ReactNode } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button, Sheet, inputCls } from "../../../components/ui";
@@ -56,7 +57,7 @@ function AnimalPicker({ facets, value, onChange }: { facets: Facets; value: stri
   const matches = useMemo(() => {
     const q = normalize(query.trim());
     if (!q) return [];
-    return facets.animals.filter((a) => normalize(a.name).includes(q) || (a.tag && normalize(a.tag).includes(q))).slice(0, 8);
+    return facets.animals.filter((a) => normalize(a.name).includes(q) || normalize(animalLabel(a)).includes(q)).slice(0, 8);
   }, [facets.animals, query]);
 
   if (selected) {
@@ -93,8 +94,7 @@ function AnimalPicker({ facets, value, onChange }: { facets: Facets; value: stri
                   }}
                   className={`w-full text-left px-3.5 min-h-[44px] py-2 hover:bg-pasture-50 ${a.measuredDays === 0 ? "opacity-60" : ""}`}
                 >
-                  <span className="text-sm font-medium">{a.name}</span>
-                  {a.tag && <span className="text-xs text-ink-faint"> · brinco {a.tag}</span>}
+                  <span className="text-sm font-medium">{animalLabel(a)}</span>
                   <span className="block text-xs text-ink-soft">
                     {a.groupName ?? "sem Lotação aberta"} ·{" "}
                     {a.measuredDays === 0 ? "sem Medição no período" : `${a.measuredDays} ${a.measuredDays === 1 ? "dia medido" : "dias medidos"}`}
@@ -238,7 +238,7 @@ export function scopeLabel(facets: Facets, filters: ReportFilters, range: Range)
   parts.push(group ? group.name : "Todos os Lotes");
   parts.push(filters.shift === "todos" ? "dia inteiro" : SHIFT_NAME[filters.shift]);
   const animal = facets.animals.find((a) => a.id === filters.animalId);
-  if (animal) parts.push(animal.name);
+  if (animal) parts.push(animalLabel(animal));
   if (filters.onlyComparable) parts.push(`${MIN_VALUES_FOR_COMPARISON}+ valores`);
   return parts.join(" · ");
 }
@@ -269,7 +269,7 @@ export function Filtros({
   const chips: { key: string; label: string; clear: () => void }[] = [];
   if (group) chips.push({ key: "lote", label: `Lote: ${group.name}`, clear: () => onChange({ groupId: null }) });
   if (filters.shift !== "todos") chips.push({ key: "turno", label: `Turno: ${SHIFT_NAME[filters.shift]}`, clear: () => onChange({ shift: "todos" }) });
-  if (animal) chips.push({ key: "animal", label: `Animal: ${animal.name}`, clear: () => onChange({ animalId: null }) });
+  if (animal) chips.push({ key: "animal", label: `Animal: ${animalLabel(animal)}`, clear: () => onChange({ animalId: null }) });
   if (filters.onlyComparable) chips.push({ key: "suf", label: "Com dados para comparar", clear: () => onChange({ onlyComparable: false }) });
 
   return (

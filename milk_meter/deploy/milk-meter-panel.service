@@ -1,0 +1,18 @@
+[Unit]
+Description=Painel MilkMeter em loopback
+
+[Service]
+Type=simple
+User=milk-meter
+WorkingDirectory=/opt/fazendados
+EnvironmentFile=-/etc/milk-meter/painel.conf
+StateDirectory=milk-meter
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m milk_meter --dados /var/lib/milk-meter painel $PAINEL_OPCOES
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

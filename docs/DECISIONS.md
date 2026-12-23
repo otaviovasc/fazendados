@@ -159,7 +159,9 @@ Confirmação.
 
 ### D-025 — Identidade mínima do Animal (P-002)
 
-No V1, o Animal tem apenas nome/brinco e status (ativo/arquivado). Nenhum campo
+No V1, a identidade do Animal exige pelo menos nome ou brinco, além do status
+(ativo/arquivado). Quando há nome e brinco, o rótulo de exibição segue o formato
+`brinco - nome`. O brinco é textual e preserva zeros à esquerda. Nenhum campo
 adicional entra sem nova decisão registrada.
 
 ### D-026 — Correção de fato confirmado exige motivo

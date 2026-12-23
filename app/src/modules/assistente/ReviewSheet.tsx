@@ -1,3 +1,4 @@
+import { animalGivenName, animalLabel } from "../../domain/animalIdentity";
 import { useEffect, useState } from "react";
 import { ImageViewer } from "../../components/ImageViewer";
 import {
@@ -107,7 +108,7 @@ function initRows(p: AssistantProposal, animals: Animal[]): RowReview[] | null {
         original: liters,
         value: liters,
         animalId: match.animal?.id ?? null,
-        animalName: match.animal?.name ?? null,
+        animalName: match.animal ? animalLabel(match.animal) : null,
         probable: match.status === "provavel",
         suggestions: match.suggestions,
         // Reconhecimento exato nasce conferido; provável/não reconhecido, não.
@@ -196,7 +197,7 @@ export function ReviewSheet({
       : state.animals.find(
           (animal) =>
             animal.status === "ativo" &&
-            normalizeLabel(animal.name) === normalizeLabel(pendingBind.name),
+            normalizeLabel(animalGivenName(animal)) === normalizeLabel(pendingBind.name),
         );
     if (!found) return;
     setRows(
@@ -207,7 +208,7 @@ export function ReviewSheet({
             ? {
                 ...r,
                 animalId: found.id,
-                animalName: found.name,
+                animalName: animalLabel(found),
                 probable: false,
                 acknowledged: true,
                 assignmentAction: undefined,
@@ -346,7 +347,7 @@ export function ReviewSheet({
             ? {
                 ...r,
                 animalId: a.id,
-                animalName: a.name,
+                animalName: animalLabel(a),
                 probable: false,
                 acknowledged: true,
                 assignmentAction: undefined,
@@ -427,16 +428,17 @@ export function ReviewSheet({
   };
 
   const saveCadastro = async () => {
-    if (!cadastro || !cadastro.name.trim() || cadastroBusy) return;
+    if (!cadastro || cadastroBusy) return;
     const name = cadastro.name.trim();
     const tag = cadastro.tag.trim();
+    if (!name && !tag) return;
     if (cadastroDuplicate) return;
     if (cadastroSuggestions.length > 0 && !cadastro.createConfirmed) return;
     setCadastroBusy(true);
     setCadastroError(null);
     const outcome = await dispatch({
       type: "RegisterAnimal",
-      name,
+      name: name || undefined,
       ...(tag ? { tag } : {}),
       ...(resolvedGroup ? { groupId: resolvedGroup.id } : {}),
       date: get("date") || today(),
@@ -444,7 +446,7 @@ export function ReviewSheet({
     setCadastroBusy(false);
     if (!outcome.ok) {
       setCadastroError(
-        `Não consegui cadastrar ${name} — ${outcome.message} Corrija e tente de novo.`
+        `Não consegui cadastrar ${animalLabel({ name, tag })} — ${outcome.message} Corrija e tente de novo.`
       );
       return;
     }
@@ -895,7 +897,7 @@ export function ReviewSheet({
                                       .sort((left, right) => left.name.localeCompare(right.name, "pt-BR"))
                                       .map((animal) => (
                                         <option key={animal.id} value={animal.id}>
-                                          {animal.name}{animal.tag ? ` · ${animal.tag}` : ""}
+                                          {animalLabel(animal)}
                                         </option>
                                       ))}
                                   </select>
@@ -966,29 +968,7 @@ export function ReviewSheet({
                                     onClick={() => bindRow(i, s.animal)}
                                     className="inline-flex items-center rounded-full border border-review-500/50 bg-paper-card text-review-700 px-3 min-h-[44px] text-sm font-medium"
                                   >
-                                    {s.via === "nome" ? (
-                                      <Highlighted
-                                        text={s.animal.name}
-                                        highlight={s.highlight}
-                                      />
-                                    ) : (
-                                      s.animal.name
-                                    )}
-                                    {s.animal.tag ? (
-                                      <>
-                                        {" · "}
-                                        {s.via === "brinco" ? (
-                                          <Highlighted
-                                            text={s.animal.tag}
-                                            highlight={s.highlight}
-                                          />
-                                        ) : (
-                                          s.animal.tag
-                                        )}
-                                      </>
-                                    ) : (
-                                      ""
-                                    )}
+                                    <Highlighted text={animalLabel(s.animal)} highlight={s.highlight} />
                                   </button>
                                 ))}
                                 <button
@@ -1000,7 +980,7 @@ export function ReviewSheet({
                               </div>
                               {cadastro?.row === i && (
                                 <div className="mt-3 space-y-2 border-t border-ink/5 pt-3">
-                                  <Field label="Nome do animal">
+                                  <Field label="Nome" hint="Informe o nome, o brinco ou ambos.">
                                     <input
                                       className={inputCls}
                                       value={cadastro.name}
@@ -1013,7 +993,7 @@ export function ReviewSheet({
                                       }
                                     />
                                   </Field>
-                                  <Field label="Brinco (opcional)">
+                                  <Field label="Brinco">
                                     <input
                                       className={inputCls}
                                       value={cadastro.tag}
@@ -1031,7 +1011,7 @@ export function ReviewSheet({
                                       <div className="rounded-xl border border-review-500/40 bg-review-100 p-3">
                                         <p className="text-xs text-review-700">Já existe um Animal com esse nome ou brinco.</p>
                                         <button onClick={() => bindRow(i, cadastroDuplicate)} className="mt-2 min-h-[44px] rounded-xl border border-pasture-500 bg-paper-card px-3 text-sm font-semibold text-pasture-700">
-                                          Vincular a {cadastroDuplicate.name}{cadastroDuplicate.tag ? ` · ${cadastroDuplicate.tag}` : ""}
+                                          Vincular a {animalLabel(cadastroDuplicate)}
                                         </button>
                                       </div>
                                     );
@@ -1042,7 +1022,7 @@ export function ReviewSheet({
                                         <div className="mt-2 flex flex-wrap gap-1.5">
                                           {cadastroSuggestions.map((suggestion) => (
                                             <button key={suggestion.animal.id} onClick={() => bindRow(i, suggestion.animal)} className="min-h-[44px] rounded-full border border-review-500/50 bg-paper-card px-3 text-sm font-medium text-review-700">
-                                              Vincular a {suggestion.animal.name}{suggestion.animal.tag ? ` · ${suggestion.animal.tag}` : ""}
+                                              Vincular a {animalLabel(suggestion.animal)}
                                             </button>
                                           ))}
                                         </div>
@@ -1082,7 +1062,7 @@ export function ReviewSheet({
                                       variant="secondary"
                                       className="flex-1"
                                       disabled={
-                                        !cadastro.name.trim() ||
+                                        (!cadastro.name.trim() && !cadastro.tag.trim()) ||
                                         cadastroBusy ||
                                         Boolean(cadastroDuplicate) ||
                                         (cadastroSuggestions.length > 0 && !cadastro.createConfirmed)

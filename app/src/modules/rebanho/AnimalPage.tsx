@@ -1,3 +1,4 @@
+import { animalGivenName, animalLabel } from "../../domain/animalIdentity";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
@@ -76,10 +77,8 @@ export default function AnimalPage() {
       </Link>
 
       <PageHeader
-        title={animal.name}
-        subtitle={[animal.tag, lote ? lote.name : "Sem lote"]
-          .filter(Boolean)
-          .join(" · ")}
+        title={animalLabel(animal)}
+        subtitle={lote ? lote.name : "Sem lote"}
         action={
           animal.status === "arquivado" ? (
             <Chip tone="neutro">arquivado</Chip>
@@ -379,14 +378,15 @@ function EditarAnimalSheet({
   onClose: () => void;
 }) {
   const { dispatch } = useFarm();
-  const [name, setName] = useState(animal.name);
+  const givenName = animalGivenName(animal);
+  const [name, setName] = useState(givenName);
   const [tag, setTag] = useState(animal.tag ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const reset = () => {
-    setName(animal.name);
+    setName(givenName);
     setTag(animal.tag ?? "");
     setBusy(false);
     setError(null);
@@ -397,7 +397,7 @@ function EditarAnimalSheet({
     if (open) reset();
   }, [open]);
 
-  const dirty = !success && (name.trim() !== animal.name || tag.trim() !== (animal.tag ?? ""));
+  const dirty = !success && (name.trim() !== givenName || tag.trim() !== (animal.tag ?? ""));
   const guard = useUnsavedGuard(dirty, () => {
     reset();
     onClose();
@@ -408,15 +408,15 @@ function EditarAnimalSheet({
     onClose();
   };
 
+  const hasIdentity = Boolean(name.trim() || tag.trim());
   const submit = async () => {
-    const nextName = name.trim();
-    if (!nextName || busy) return;
+    if (!hasIdentity || busy) return;
     setBusy(true);
     setError(null);
     const outcome = await dispatch({
       type: "UpdateAnimal",
       animalId: animal.id,
-      name: nextName,
+      name: name.trim() || undefined,
       tag: tag.trim() || undefined,
     });
     setBusy(false);
@@ -440,7 +440,7 @@ function EditarAnimalSheet({
             Concluído
           </Button>
         ) : (
-          <Button className="w-full" onClick={submit} disabled={!name.trim() || busy || !dirty}>
+          <Button className="w-full" onClick={submit} disabled={!hasIdentity || busy || !dirty}>
             {busy ? "Salvando…" : "Salvar alterações"}
           </Button>
         )
@@ -452,7 +452,7 @@ function EditarAnimalSheet({
           message={success ? "Dados do Animal atualizados." : null}
           onDismiss={() => setSuccess(false)}
         />
-        <Field label="Nome">
+        <Field label="Nome" hint="Informe o nome, o brinco ou ambos.">
           <input
             className={inputCls}
             value={name}
@@ -461,7 +461,7 @@ function EditarAnimalSheet({
             autoFocus
           />
         </Field>
-        <Field label="Brinco" hint="Opcional — deixe vazio se o Animal não tiver brinco.">
+        <Field label="Brinco" hint="Número ou código do brinco.">
           <input
             className={inputCls}
             value={tag}

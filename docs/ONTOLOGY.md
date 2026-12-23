@@ -110,7 +110,7 @@ flowchart LR
 
 - `farms`
 - `users` com `farm_id` obrigatório e único no V1
-- `animals` (nome/brinco + status ativo/arquivado), `herd_groups` (com
+- `animals` (nome ou brinco obrigatório + status ativo/arquivado), `herd_groups` (com
   `milkings_per_day`), `animal_group_assignments`
 - `farm_boundaries`, `pastures`, `installations`, `pasture_occupancies`
 - `daily_milk_productions` (única por `farm_id` + data)

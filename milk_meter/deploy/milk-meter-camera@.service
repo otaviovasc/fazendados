@@ -1,0 +1,21 @@
+[Unit]
+Description=MilkMeter, câmera %i
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=milk-meter
+SupplementaryGroups=video
+WorkingDirectory=/opt/fazendados
+EnvironmentFile=/etc/milk-meter/fazenda.conf
+EnvironmentFile=/etc/milk-meter/%i.conf
+StateDirectory=milk-meter
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m milk_meter --dados /var/lib/milk-meter capturar --fazenda ${FAZENDA} --posto %i --resolucao ${RESOLUCAO} --fps ${FPS} --baseline /etc/milk-meter/%i-baseline.json $REGUA
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

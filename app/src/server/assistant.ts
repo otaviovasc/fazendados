@@ -1,3 +1,4 @@
+import { animalLabel } from '../domain/animalIdentity.js';
 import { z } from 'zod';
 import { dateKeyInSaoPaulo } from '../lib/dates.js';
 import { env } from './env.js';
@@ -522,7 +523,7 @@ function buildSystemPrompt(context: AssistantContext): string {
     ? `\nLotes conhecidos (apenas referência de rótulo): ${context.groups.map((group) => `${group.name} (${group.milkingsPerDay === 1 ? 'uma' : 'duas'} ordenha(s)/dia)`).join(', ')}.`
     : '';
   const animals = context.animals.length
-    ? `\nAnimais conhecidos (apenas referência de rótulo): ${context.animals.map((animal) => animal.tag ? `${animal.name} [${animal.tag}]` : animal.name).join(', ')}.`
+    ? `\nAnimais conhecidos (apenas referência de rótulo): ${context.animals.map(animalLabel).join(', ')}.`
     : '';
   const feedItems = context.feedItems.length
     ? `\nAlimentos conhecidos (apenas referência de rótulo): ${context.feedItems.map((item) => `${item.name} (${item.unit})`).join(', ')}.`

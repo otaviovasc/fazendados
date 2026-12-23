@@ -13,7 +13,7 @@
 
 | Termo | Definição | Evitar |
 | --- | --- | --- |
-| **Animal** | Bovino identificado e acompanhado pela Fazenda; identidade mínima no V1 é nome/brinco + status (ativo/arquivado). | Vaca, cabeça, item do rebanho |
+| **Animal** | Bovino identificado e acompanhado pela Fazenda; no V1 exige nome ou brinco e status (ativo/arquivado). Quando há os dois, aparece como `brinco - nome`. | Vaca, cabeça, item do rebanho |
 | **Lote** | Grupo operacional de animais manejados juntos em um período. | Grupo, rebanho, turma |
 | **Lotação** | Período datado, com início e fim inclusivos, em que um Animal pertence a um Lote. | Vínculo atual, grupo atual |
 | **Pasto** | Área física mapeada destinada à ocupação temporária de um Lote. | Piquete, zona, polígono |

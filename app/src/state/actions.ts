@@ -49,8 +49,8 @@ export type Action =
       before: string;
       after: string;
     }
-  | { type: "RegisterAnimal"; name: string; tag?: string; groupId?: string; date: string }
-  | { type: "UpdateAnimal"; animalId: string; name: string; tag?: string }
+  | { type: "RegisterAnimal"; name?: string; tag?: string; groupId?: string; date: string }
+  | { type: "UpdateAnimal"; animalId: string; name?: string; tag?: string }
   | { type: "ArchiveAnimal"; animalId: string; reason: string; date: string }
   | { type: "CreateHerdGroup"; name: string; milkingsPerDay: 1 | 2 }
   | { type: "AssignAnimalToGroup"; animalId: string; groupId: string; date: string }

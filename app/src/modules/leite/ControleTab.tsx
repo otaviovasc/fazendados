@@ -1,3 +1,4 @@
+import { animalLabel } from "../../domain/animalIdentity";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -306,10 +307,7 @@ function GroupCard({
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{a.name}</p>
-                  {a.tag && (
-                    <p className="text-[11px] text-ink-faint truncate">{a.tag}</p>
-                  )}
+                  <p className="text-sm font-medium truncate">{animalLabel(a)}</p>
                 </div>
                 {shifts.map((sh, i) => (
                   <MeasurementCell
@@ -416,10 +414,7 @@ function QuickEntrySheet({
         )
       }
     >
-      <p className="text-center text-lg font-semibold">{animal.name}</p>
-      {animal.tag && (
-        <p className="text-center text-sm text-ink-faint mb-4">{animal.tag}</p>
-      )}
+      <p className="text-center text-lg font-semibold">{animalLabel(animal)}</p>
       <input
         autoFocus
         inputMode="decimal"
@@ -430,7 +425,7 @@ function QuickEntrySheet({
           setError(null);
         }}
         className="w-full rounded-2xl border border-ink/10 bg-paper-card px-4 py-5 text-3xl font-semibold tnum text-center outline-none focus:border-pasture-500 focus:ring-2 focus:ring-pasture-100 transition"
-        aria-label={`Medição individual de ${animal.name} em litros`}
+        aria-label={`Medição individual de ${animalLabel(animal)} em litros`}
       />
       <p className="text-center text-sm text-ink-soft mt-2">
         Medição individual desta ordenha (litros)
@@ -570,10 +565,7 @@ function MeasurementScreen({
           saveAndAdvance();
         }}
       >
-        <p className="text-center text-lg font-semibold">{animal.name}</p>
-        {animal.tag && (
-          <p className="text-center text-sm text-ink-faint mb-4">{animal.tag}</p>
-        )}
+        <p className="text-center text-lg font-semibold">{animalLabel(animal)}</p>
 
         <input
           autoFocus
@@ -582,7 +574,7 @@ function MeasurementScreen({
           value={value}
           onChange={(ev) => setValue(ev.target.value)}
           className="w-full rounded-2xl border border-ink/10 bg-paper-card px-4 py-5 text-3xl font-semibold tnum text-center outline-none focus:border-pasture-500 focus:ring-2 focus:ring-pasture-100 transition"
-          aria-label={`Medição individual de ${animal.name} em litros`}
+          aria-label={`Medição individual de ${animalLabel(animal)} em litros`}
         />
         <p className="text-center text-sm text-ink-soft mt-2 mb-5">
           Medição individual (litros)
@@ -609,7 +601,7 @@ function MeasurementScreen({
           <div className="w-full max-w-sm rounded-2xl bg-paper-card p-5 shadow-xl">
             <p className="font-semibold">Valor ainda não salvo</p>
             <p className="text-sm text-ink-soft mt-1">
-              Você digitou uma medição para {animal.name}. Salve antes de sair,
+              Você digitou uma medição para {animalLabel(animal)}. Salve antes de sair,
               ou descarte o valor digitado.
             </p>
             <div className="flex gap-2 mt-4">
@@ -785,7 +777,7 @@ export default function ControleTab() {
                   key={r.animal.id}
                   className="flex items-center justify-between py-2.5"
                 >
-                  <span>{r.animal.name}</span>
+                  <span>{animalLabel(r.animal)}</span>
                   {r.liters !== null ? (
                     <span className="tnum font-semibold">
                       {formatLiters(r.liters)}

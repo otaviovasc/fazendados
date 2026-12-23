@@ -1,3 +1,4 @@
+import { animalGivenName } from "../../domain/animalIdentity";
 import type {
   Animal,
   AnimalGroupAssignment,
@@ -100,7 +101,7 @@ export function exactAnimalDuplicate(
   name: string,
   tag: string,
 ): Animal | undefined {
-  const normalizedName = normalizeLabel(name);
+  const normalizedName = normalizeLabel(animalGivenName({ name, tag }) || name || tag);
   const normalizedTag = normalizeLabel(tag);
   if (!normalizedName && !normalizedTag) return undefined;
 
@@ -108,7 +109,7 @@ export function exactAnimalDuplicate(
     if (animal.status !== "ativo") return false;
     const existingTag = normalizeLabel(animal.tag ?? "");
     if (normalizedTag && existingTag === normalizedTag) return true;
-    if (normalizeLabel(animal.name) !== normalizedName) return false;
+    if (normalizeLabel(animalGivenName(animal) || animal.name) !== normalizedName) return false;
     return !(normalizedTag && existingTag && normalizedTag !== existingTag);
   });
 }

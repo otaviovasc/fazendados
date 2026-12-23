@@ -1,0 +1,10 @@
+{
+  "validated": false,
+  "provisional": true,
+
+  "version": "foto-demonstracao-t1",
+  "unit": "kg",
+  "roi": [217, 30, 47, 443],
+  "anchors": [[32, 42], [52, 40], [100, 35], [149, 30], [201, 25], [257, 20], [313, 15], [369, 10], [429, 5], [455, 3]],
+  "notes": "Posições aproximadas na foto de demonstração redimensionada para 480×640. Ancorar a régua de cada frasco na webcam definitiva em bancada."
+}

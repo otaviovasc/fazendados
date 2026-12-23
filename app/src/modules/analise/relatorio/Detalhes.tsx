@@ -1,3 +1,4 @@
+import { animalLabel } from "../../../domain/animalIdentity";
 import { Link } from "react-router-dom";
 import type { FarmState } from "../../../domain/types";
 import { Button, CoverageBadge, Sheet } from "../../../components/ui";
@@ -35,7 +36,7 @@ export function AnimalSheet({
     <Sheet
       open
       onClose={onClose}
-      title={animal.name}
+      title={animalLabel(animal)}
       footer={
         <div className="flex gap-2">
           <Link to={`/rebanho/${animal.animalId}`} className="flex-1 inline-flex items-center justify-center rounded-xl px-4 min-h-[44px] text-sm font-semibold text-ink-soft hover:bg-ink/5">
@@ -111,7 +112,7 @@ export function AnimalSheet({
 export function SessionSheet({ summary, state, onClose }: { summary: SessionSummary | null; state: FarmState; onClose: () => void }) {
   if (!summary) return null;
   const s = summary.session;
-  const names = new Map(state.animals.map((a) => [a.id, a.name]));
+  const names = new Map(state.animals.map((a) => [a.id, animalLabel(a)]));
   const noAsg = new Set(summary.noAssignment.map((r) => r.id));
   const other = new Set(summary.otherGroup.map((r) => r.id));
   const rows = [...summary.records].sort((a, b) => b.liters - a.liters);
@@ -147,7 +148,7 @@ export function SessionSheet({ summary, state, onClose }: { summary: SessionSumm
         {rows.map((r) => (
           <li key={r.id} className="px-3 py-2 flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate">
-              {r.animalName}
+              {animalLabel({ name: r.animalName, tag: r.animalTag })}
               {other.has(r.id) && <span className="text-[11px] text-ink-faint"> · Lotação em outro Lote</span>}
               {noAsg.has(r.id) && <span className="text-[11px] text-ink-faint"> · antes da Lotação</span>}
             </span>

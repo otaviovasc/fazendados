@@ -1,3 +1,4 @@
+import { animalLabel } from "../../../domain/animalIdentity";
 import { Activity, ChevronDown, ScanSearch, TrendingDown, TrendingUp } from "lucide-react";
 import { EmptyState } from "../../../components/ui";
 import { formatDay, formatLong } from "../../../lib/dates";
@@ -22,10 +23,10 @@ function SignalRow({ a, unit, onOpen }: { a: AnimalRow; unit: string; onOpen: ()
   const s = a.signal!;
   const down = s.relative < 0;
   return (
-    <RowButton onClick={onOpen} label={`Abrir registros de ${a.name}`}>
+    <RowButton onClick={onOpen} label={`Abrir registros de ${animalLabel(a)}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{a.name}</p>
+          <p className="font-medium">{animalLabel(a)}</p>
           <p className="text-xs text-ink-soft mt-0.5 leading-relaxed">
             {formatDay(s.targetDate)}: <span className="tnum font-medium text-ink">{formatLiters(s.value)}</span> · antes, mediana <span className="tnum font-medium text-ink">{formatLiters(s.reference)}</span> ({dates(s.referenceDates)})
             <br />
@@ -135,10 +136,10 @@ export function Sinais({ report, onOpenAnimal }: { report: Report; onOpenAnimal:
                 const animal = animalById.get(o.record.animalId);
                 return (
                   <li key={o.id}>
-                    <RowButton onClick={() => animal && onOpenAnimal(animal)} label={`Abrir registros de ${o.record.animalName}`}>
+                    <RowButton onClick={() => animal && onOpenAnimal(animal)} label={`Abrir registros de ${animalLabel({ name: o.record.animalName, tag: o.record.animalTag })}`}>
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium">{o.record.animalName}</p>
+                          <p className="font-medium">{animalLabel({ name: o.record.animalName, tag: o.record.animalTag })}</p>
                           <p className="text-xs text-ink-soft mt-0.5">{formatLong(o.record.date)} · {o.record.groupName} · {o.reason === "turnos_desproporcionais" ? "manhã e tarde" : SHIFT_NAME[o.record.shift]}</p>
                           <p className="text-xs text-ink-faint mt-0.5">
                             {o.reason === "zero_registrado"

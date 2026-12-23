@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MilkMeter · Ordenha</title>
+  <link rel="stylesheet" href="/painel.css">
+
+  <script src="/pasture_board.js" defer></script>
+  <script src="/operation.js" defer></script>
+  <script src="/painel.js" defer></script>
+</head>
+<body>
+<header><div><strong>MilkMeter · Ordenha</strong><span>Captura local <b id="demoBadge" hidden>· Demonstração</b></span></div></header>
+<main>
+  <nav class="steps" aria-label="Etapas da sessão">
+    <button class="step" type="button" data-stage-button="setup" aria-current="step">1 · Sessão</button>
+    <button class="step" type="button" data-stage-button="pasture">2 · Pastos</button>
+    <button class="step" type="button" data-stage-button="cameras">3 · Câmeras</button>
+    <button class="step" type="button" data-stage-button="milking">4 · Ordenha</button>
+    <button class="step" type="button" data-stage-button="review">5 · Revisar</button>
+    <button class="step" type="button" data-stage-button="finish">6 · Encerrar</button>
+  </nav>
+  <section class="offline" aria-live="polite"><strong id="networkTitle">Estado local</strong><span id="networkText"> A captura permanece independente da conexão.</span></section>
+  <section class="stage stage-operation" data-stage="milking" aria-label="Sessão em andamento" hidden>
+    <div id="operationRoot"></div>
+    <div id="legacyOperation" hidden aria-hidden="true">
+      <span id="session"></span><span id="clock"></span>
+      <span id="top"></span><span id="bottom"></span><span id="lineStatus"></span>
+      <span id="cycleState"></span><span id="liveAnimal"></span><span id="cameraStatus"></span><span id="syncStatus"></span>
+      <button id="live" type="button"></button><button id="manualTop" type="button"></button><button id="manualBottom" type="button"></button>
+      <form id="liveIdentity"><input id="liveAnimalInput"><button type="submit"></button></form>
+      <span id="liveTarget"></span><span id="liveStatus"></span><ul id="liveMatches"></ul><ul id="recentCycles"></ul>
+      <img id="preview" alt="">
+      <div class="station" data-station="T1"><span data-station-state></span><span data-station-detail></span><span class="tube"></span></div>
+      <div class="station" data-station="T2"><span data-station-state></span><span data-station-detail></span><span class="tube"></span></div>
+      <div class="station" data-station="T3"><span data-station-state></span><span data-station-detail></span><span class="tube"></span></div>
+    </div>
+  </section>
+
+  <section class="stage" data-stage="setup" aria-labelledby="setupTitle">
+    <div class="wizard-heading"><span>Preparação · 1 de 3</span><h2 id="setupTitle">Preparar a ordenha</h2><p>Confirme o turno e os lotes desta sessão.</p></div>
+    <form id="setup" class="config-form"><fieldset><legend>Quando</legend>
+      <label>Data operacional<input id="operationalDate" type="date"></label>
+      <label>Turno
+        <select id="shift"><option value="">Em aberto</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="unica">Único</option></select>
+      </label></fieldset><fieldset><legend>Quais lotes</legend>
+      <label>Plano
+        <select id="plan">
+          <option value="">Deixar em aberto</option><option value="primeiro">Primeiro lote</option>
+          <option value="segundo">Segundo lote</option><option value="ambos">Primeiro e segundo</option>
+        </select>
+      </label>
+      <label>Primeiro lote no cadastro<select id="firstGroup"></select></label>
+      <label>Segundo lote no cadastro<select id="secondGroup"></select></label>
+      </fieldset><div class="wizard-actions"><button type="button" data-next="pasture">Pular contexto</button><button type="submit" class="primary">Continuar para Pastos →</button></div>
+    </form>
+    <p id="setupStatus" class="subtle">A captura segue enquanto o contexto está em aberto.</p>
+    <details class="optional-link" id="catalogConnection" hidden>
+      <summary>Conectar ao Fazendados (opcional)</summary>
+      <form id="catalogConnectForm" class="row">
+        <label>Usuário<input id="catalogUser" autocomplete="username"></label>
+        <label>Senha<input id="catalogPassword" type="password" autocomplete="current-password"></label>
+        <button type="submit">Conectar</button>
+      </form>
+      <p id="catalogConnectStatus" class="subtle" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <section class="stage" data-stage="pasture" aria-labelledby="pastureStageTitle" hidden>
+    <div class="wizard-heading"><span>Preparação · 2 de 3</span><h2 id="pastureStageTitle">De onde vieram os lotes?</h2><p>Selecione o lote e marque o pasto de origem no mapa.</p></div>
+    <div id="pasturePanel" class="pasture-layout">
+      <div class="map-canvas"><button id="mapExtent" type="button" aria-pressed="false">Ver fazenda inteira</button><svg id="pastureMap" viewBox="0 0 520 320" role="group" aria-label="Pastos do sítio"></svg></div>
+      <aside class="pasture-controls">
+        <div class="lot-tabs"><button id="pastureFirst" type="button">Primeiro lote</button><button id="pastureSecond" type="button">Segundo lote</button></div>
+        <p id="originProgress" class="camera-progress" aria-live="polite"></p><p id="originSummary" class="subtle"></p>
+        <label>Pasto de origem<select id="pastureChoice"></select></label><p id="pastureStatus" class="subtle" role="status"></p>
+        <ul id="pastureTimes"></ul>
+        <button type="button" data-next="cameras" class="primary">Continuar para Câmeras →</button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="stage" data-stage="cameras" aria-labelledby="cameraStageTitle" hidden>
+    <div class="wizard-heading"><span>Preparação · 3 de 3</span><h2 id="cameraStageTitle">Conferir as câmeras</h2></div>
+    <p class="subtle">Configure uma vez cada webcam descoberta. O notebook reaproveita o vínculo; T1 é suficiente para iniciar. A captura real permanece em um único processo auxiliar.</p>
+    <div class="stations" id="cameraCommissioning">
+      <article class="station camera-card" data-camera-station="T1"><strong>T1 · medidor principal</strong><label>Webcam<select data-camera-select="T1"></select></label><small data-camera-state="T1">Ainda não configurada</small><button type="button" data-camera-test="T1">Testar prévia</button></article>
+      <article class="station camera-card" data-camera-station="T2"><strong>T2 · medidor 2</strong><label>Webcam<select data-camera-select="T2"></select></label><small data-camera-state="T2">Opcional</small><button type="button" data-camera-test="T2">Testar prévia</button></article>
+      <article class="station camera-card" data-camera-station="T3"><strong>T3 · medidor 3</strong><label>Webcam<select data-camera-select="T3"></select></label><small data-camera-state="T3">Opcional</small><button type="button" data-camera-test="T3">Testar prévia</button></article>
+    </div>
+    <div class="row actions"><button id="saveCameraBindings" type="button" class="primary">Salvar configuração das webcams</button><span id="cameraSetupStatus" class="subtle" aria-live="polite"></span></div>
+    <img id="cameraSetupPreview" alt="Prévia do posto selecionado" hidden>
+    <div id="photoBench" class="station" hidden>
+      <h3>Ensaio visual de bancada</h3>
+      <p id="photoAuto" class="subtle"></p>
+      <div class="photo-wrap"><img id="photoDemo" alt="Foto de bancada do medidor com escala em kg"><span id="photoMark" class="photo-mark" hidden></span></div>
+      <label>Cursor vertical sobre a régua<input id="photoCursor" type="range" min="0" max="640" value="350"></label>
+      <p id="photoReading" class="subtle">Posicione o cursor na altura da superfície líquida.</p>
+    </div>
+    <div class="row actions"><button id="startMilking" type="button" class="primary">Iniciar ordenha</button></div>
+    <p class="subtle">Faça o ensaio sintético antes da webcam real. A imagem de calibração fica apenas no posto.</p>
+  </section>
+
+  <section class="stage" data-stage="finish" aria-labelledby="finishTitle" hidden>
+    <div class="wizard-heading"><span>Resumo da sessão</span><h2 id="finishTitle">Encerrar ordenha</h2></div>
+    <p class="subtle">O encerramento guarda os ciclos e confere o Wi-Fi uma vez.</p>
+    <div class="row">
+      <button id="finishClose" type="button" class="primary">Encerrar e conferir conexão</button>
+      <button id="finishSync" type="button" hidden>Enviar revisados agora</button>
+      <button id="prepareNext" type="button" hidden>Preparar próxima ordenha</button>
+    </div>
+    <p id="finishStatus" class="subtle"></p>
+    <div class="finish"><p id="finishSummary">Os dados continuam guardados localmente até a próxima conexão.</p></div>
+  </section>
+
+  <section class="stage" data-stage="review" aria-labelledby="reviewTitle" hidden>
+    <div class="wizard-heading"><span>Controle leiteiro</span><h2 id="reviewTitle">Revisar registros</h2></div>
+    <p id="editorTarget" class="subtle">Escolha um ciclo para editar.</p>
+    <div class="row">
+      <label>Papel
+        <select id="role"><option value="revisor">Revisor</option><option value="observador">Observador</option><option value="operador">Operador</option></select>
+      </label>
+      <button id="pauseReview" type="button">Pausar cronômetro</button>
+    </div>
+    <form id="identityForm" class="row">
+      <label>Animal<input id="animal" autocomplete="off" placeholder="Brinco ou nome"></label>
+      <button>Aplicar identidade</button>
+      <ul id="matches"></ul>
+    </form>
+    <form id="positionForm" class="row">
+      <label>Lado<select id="side"><option value="">—</option><option>E</option><option>D</option></select></label>
+      <label>Vaga<select id="position"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></label>
+      <button>Aplicar posição · F4</button>
+    </form>
+    <form id="referenceForm" class="row">
+      <label>Referência<input id="reference" inputmode="decimal" placeholder="Ilegível se em branco"></label>
+      <label>Unidade<select id="unit"><option value="">—</option><option>L</option><option>kg</option></select></label>
+      <button>Salvar referência · F6</button>
+    </form>
+    <div class="row">
+      <button id="accept" type="button">Aceitar em sombra</button>
+      <button id="skip" type="button">Pular</button>
+      <button id="undo" type="button">Desfazer</button>
+    </div>
+    <p id="editorStatus" class="subtle"></p>
+    <p id="metrics" class="subtle"></p>
+    <h3>Histórico e pendências</h3>
+    <ul id="history"></ul>
+    <h3>Sugestões de primeiro lote</h3>
+    <ul id="hints"></ul>
+  </section>
+</main>
+</body>
+</html>

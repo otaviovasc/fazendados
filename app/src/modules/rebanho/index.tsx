@@ -1,3 +1,4 @@
+import { animalLabel } from "../../domain/animalIdentity";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -168,7 +169,7 @@ export default function RebanhoPage() {
       .filter((a) => (showArchived ? true : a.status === "ativo"))
       .filter((a) => {
         if (!q) return true;
-        return norm(a.name).includes(q) || (a.tag ? norm(a.tag).includes(q) : false);
+        return norm(a.name).includes(q) || norm(animalLabel(a)).includes(q);
       })
       .filter((a) => {
         if (loteFilter === "todos") return true;
@@ -313,11 +314,10 @@ export default function RebanhoPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="font-medium truncate">{a.name}</p>
+                        <p className="font-medium truncate">{animalLabel(a)}</p>
                         <VariacaoChip value={variacao(recentTotals)} />
                       </div>
                       <p className="text-sm text-ink-soft truncate tnum">
-                        {a.tag ? `${a.tag} · ` : ""}
                         {g ? g.name : "Sem lote"}
                       </p>
                       {lastDay ? (
@@ -484,7 +484,7 @@ export function NewGroupSheet({
     >
       <div className="flex flex-col gap-4">
         {error && <InlineError>{error}</InlineError>}
-        <Field label="Nome">
+        <Field label="Nome" hint="Informe o nome, o brinco ou ambos.">
           <input
             className={inputCls}
             placeholder="Ex.: Lote 3"
@@ -535,11 +535,8 @@ function CadastrarAnimalSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [error, setError] = useState<string | null>(null);
 
   const trimmed = name.trim();
-  const duplicate = trimmed
-    ? state.animals.find(
-        (a) => a.status === "ativo" && norm(a.name) === norm(trimmed)
-      )
-    : undefined;
+  const code = tag.trim();
+  const hasIdentity = Boolean(trimmed || code);
 
   const reset = () => {
     setName("");
@@ -557,13 +554,13 @@ function CadastrarAnimalSheet({ open, onClose }: { open: boolean; onClose: () =>
   });
 
   const submit = async () => {
-    if (!trimmed || busy) return;
+    if (!hasIdentity || busy) return;
     setBusy(true);
     setError(null);
     const outcome = await dispatch({
       type: "RegisterAnimal",
-      name: trimmed,
-      tag: tag.trim() || undefined,
+      name: trimmed || undefined,
+      tag: code || undefined,
       groupId: groupId || undefined,
       date,
     });
@@ -585,7 +582,7 @@ function CadastrarAnimalSheet({ open, onClose }: { open: boolean; onClose: () =>
         guard.asking ? (
           <UnsavedFooter onKeepEditing={guard.keepEditing} onDiscard={guard.discard} />
         ) : (
-          <Button className="w-full" onClick={submit} disabled={!trimmed || busy}>
+          <Button className="w-full" onClick={submit} disabled={!hasIdentity || busy}>
             {busy ? "Salvando…" : "Registrar animal"}
           </Button>
         )
@@ -593,7 +590,7 @@ function CadastrarAnimalSheet({ open, onClose }: { open: boolean; onClose: () =>
     >
       <div className="flex flex-col gap-4">
         {error && <InlineError>{error}</InlineError>}
-        <Field label="Nome">
+        <Field label="Nome" hint="Informe o nome, o brinco ou ambos.">
           <input
             className={inputCls}
             placeholder="Ex.: Estrela"
@@ -601,17 +598,11 @@ function CadastrarAnimalSheet({ open, onClose }: { open: boolean; onClose: () =>
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
-          {duplicate && (
-            <span className="block text-xs text-danger-600 mt-1">
-              Já existe um animal ativo chamado “{duplicate.name}”. Confirme se
-              não é o mesmo animal.
-            </span>
-          )}
         </Field>
-        <Field label="Brinco" hint="Opcional — número ou código do brinco.">
+        <Field label="Brinco" hint="Número ou código do brinco.">
           <input
             className={inputCls}
-            placeholder="Ex.: B-102"
+            placeholder="Ex.: 100"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
           />

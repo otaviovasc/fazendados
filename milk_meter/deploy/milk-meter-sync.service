@@ -1,0 +1,13 @@
+[Unit]
+Description=MilkMeter, enviar pendências elegíveis após reconexão
+
+[Service]
+Type=oneshot
+User=milk-meter
+WorkingDirectory=/opt/fazendados
+EnvironmentFile=-/etc/milk-meter/painel.conf
+StateDirectory=milk-meter
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m milk_meter --dados /var/lib/milk-meter ordenha rede-restaurada $SYNC_OPCOES
+NoNewPrivileges=true

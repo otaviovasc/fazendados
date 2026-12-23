@@ -1,3 +1,4 @@
+import { animalLabel } from "../../../domain/animalIdentity";
 import { useMemo } from "react";
 import { ArrowDownUp, Beef, Layers } from "lucide-react";
 import { CoverageBadge, EmptyState } from "../../../components/ui";
@@ -165,10 +166,10 @@ function AnimalRows({ rows, unit, onOpenAnimal }: { rows: AnimalRow[]; unit: str
       <ul className="divide-y divide-ink/5">
         {rows.slice(0, page.limit).map((a) => (
           <li key={a.animalId} className={a.sparse ? "opacity-60" : ""}>
-            <RowButton onClick={() => onOpenAnimal(a)} label={`Abrir registros de ${a.name}`}>
+            <RowButton onClick={() => onOpenAnimal(a)} label={`Abrir registros de ${animalLabel(a)}`}>
               <div className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_7rem_8rem_7rem_8rem] gap-x-3 gap-y-1 items-center">
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{a.name}{a.tag && <span className="text-ink-faint font-normal text-xs"> · brinco {a.tag}</span>}</p>
+                  <p className="font-medium truncate">{animalLabel(a)}</p>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-faint mt-0.5">
                     <Position a={a} />
                     {a.sparse && <span>poucos dados</span>}

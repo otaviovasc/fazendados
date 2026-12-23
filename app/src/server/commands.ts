@@ -24,6 +24,7 @@ import {
   pastures,
 } from '../db/schema.js';
 import { pointGeometryFromLatLng, polygonGeometryFromLatLng } from '../db/spatial.js';
+import { animalGivenName, animalLabel } from '../domain/animalIdentity.js';
 import type { FactOrigin, ProposalField } from '../domain/types.js';
 import { uid } from '../lib/prng.js';
 import type { AuthContext } from './auth.js';
@@ -135,16 +136,16 @@ export const actionSchema = z.discriminatedUnion('type', [
   correctionSchema,
   z.object({
     type: z.literal('RegisterAnimal'),
-    name: z.string().trim().min(1),
-    tag: z.string().trim().min(1).optional(),
+    name: z.string().trim().optional(),
+    tag: z.string().trim().optional(),
     groupId: z.string().optional(),
     date: isoDate,
   }),
   z.object({
     type: z.literal('UpdateAnimal'),
     animalId: z.string().min(1),
-    name: z.string().trim().min(1),
-    tag: z.string().trim().min(1).optional(),
+    name: z.string().trim().optional(),
+    tag: z.string().trim().optional(),
   }),
   z.object({ type: z.literal('ArchiveAnimal'), animalId: z.string().min(1), reason, date: isoDate }),
   z.object({
@@ -303,11 +304,11 @@ function hasDuplicateAnimalIdentity(
   name: string,
   tag: string | undefined,
 ) {
-  const normalizedName = normalizeAssistantLabel(name);
+  const normalizedName = normalizeAssistantLabel(animalGivenName({ name, tag }) || name);
   const normalizedTag = tag ? normalizeAssistantLabel(tag) : null;
   const existingTag = existing.tag ? normalizeAssistantLabel(existing.tag) : null;
   if (normalizedTag && existingTag === normalizedTag) return true;
-  if (normalizeAssistantLabel(existing.name) !== normalizedName) return false;
+  if (normalizeAssistantLabel(animalGivenName(existing) || existing.name) !== normalizedName) return false;
   return !(normalizedTag && existingTag && normalizedTag !== existingTag);
 }
 
@@ -557,22 +558,25 @@ export async function executeCommand(tx: Tx, ctx: AuthContext, a: CommandAction)
     }
 
     case 'RegisterAnimal': {
+      const tag = a.tag?.trim() || undefined;
+      const name = a.name?.trim() || tag;
+      if (!name) throw badRequest('ANIMAL_IDENTITY_REQUIRED', 'Informe o nome ou o brinco do Animal.');
       if (a.groupId) {
         const group = await findGroup(tx, farmId, a.groupId);
         if (!group) throw notFound('GROUP_NOT_FOUND', `Lote ${a.groupId} não encontrado.`);
       }
       await lockFarmAnimalIdentity(tx, farmId);
       const existingAnimals = await tx.select().from(animals).where(eq(animals.farmId, farmId));
-      const duplicate = existingAnimals.find((animal) => hasDuplicateAnimalIdentity(animal, a.name, a.tag));
+      const duplicate = existingAnimals.find((animal) => hasDuplicateAnimalIdentity(animal, name, tag));
       if (duplicate) {
         throw conflict(
           'DUPLICATE_ANIMAL',
-          `Já existe um Animal com este nome ou brinco na Fazenda (${duplicate.name}). Confira o cadastro antes de continuar.`,
+          `Já existe um Animal com este nome ou brinco na Fazenda (${animalLabel(duplicate)}). Confira o cadastro antes de continuar.`,
         );
       }
       const inserted = await tx
         .insert(animals)
-        .values({ id: uid('a'), farmId, name: a.name, tag: a.tag ?? null, status: 'ativo' })
+        .values({ id: uid('a'), farmId, name, tag: tag ?? null, status: 'ativo' })
         .returning();
       let assignment = null;
       if (a.groupId) {
@@ -587,27 +591,30 @@ export async function executeCommand(tx: Tx, ctx: AuthContext, a: CommandAction)
         action: 'registro',
         entityType: 'animal',
         entityId: inserted[0].id,
-        description: `Animal ${inserted[0].name} cadastrado`,
+        description: `Animal ${animalLabel(inserted[0])} cadastrado`,
         origin: 'manual',
       });
       return { animal: toAnimal(inserted[0]), assignment: assignment ? toAssignment(assignment) : null };
     }
 
     case 'UpdateAnimal': {
+      const tag = a.tag?.trim() || undefined;
+      const name = a.name?.trim() || tag;
+      if (!name) throw badRequest('ANIMAL_IDENTITY_REQUIRED', 'Informe o nome ou o brinco do Animal.');
+      await lockFarmAnimalIdentity(tx, farmId);
       const animal = await findAnimal(tx, farmId, a.animalId);
       if (!animal) throw notFound('ANIMAL_NOT_FOUND', `Animal ${a.animalId} não encontrado.`);
-      await lockFarmAnimalIdentity(tx, farmId);
       const existingAnimals = await tx.select().from(animals).where(eq(animals.farmId, farmId));
-      const duplicate = existingAnimals.find((candidate) => candidate.id !== a.animalId && hasDuplicateAnimalIdentity(candidate, a.name, a.tag));
+      const duplicate = existingAnimals.find((candidate) => candidate.id !== a.animalId && hasDuplicateAnimalIdentity(candidate, name, tag));
       if (duplicate) {
         throw conflict(
           'DUPLICATE_ANIMAL',
-          `Já existe um Animal com este nome ou brinco na Fazenda (${duplicate.name}). Confira o cadastro antes de continuar.`,
+          `Já existe um Animal com este nome ou brinco na Fazenda (${animalLabel(duplicate)}). Confira o cadastro antes de continuar.`,
         );
       }
       const updated = await tx
         .update(animals)
-        .set({ name: a.name, tag: a.tag ?? null })
+        .set({ name, tag: tag ?? null })
         .where(and(eq(animals.id, a.animalId), eq(animals.farmId, farmId)))
         .returning();
       await audit(tx, ctx, {
@@ -615,8 +622,8 @@ export async function executeCommand(tx: Tx, ctx: AuthContext, a: CommandAction)
         entityType: 'animal',
         entityId: a.animalId,
         description: 'Dados do Animal atualizados',
-        before: [animal.name, animal.tag].filter(Boolean).join(' · '),
-        after: [updated[0].name, updated[0].tag].filter(Boolean).join(' · '),
+        before: animalLabel(animal),
+        after: animalLabel(updated[0]),
         origin: 'manual',
       });
       return { animal: toAnimal(updated[0]) };

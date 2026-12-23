@@ -124,15 +124,16 @@ nunca escolhe `farm_id` em requests operacionais.
 | Campo | Tipo | Regra |
 | --- | --- | --- |
 | `id`, `farm_id` | uuid | PK e FK |
-| `identifier` | text | brinco/código; único por Fazenda quando informado |
-| `name` | text nullable | nome conhecido |
+| `tag` | text nullable | brinco/código; único por Fazenda quando informado |
+| `name` | text | nome conhecido ou valor do brinco quando só ele foi informado |
 | `operational_status` | enum | proposta: `ACTIVE`, `INACTIVE` |
 | `milk_eligible` | boolean | **pendente**; alternativa simples a ciclo reprodutivo |
 | `sex` | enum nullable | **pendente** |
 | `notes` | text nullable | livre, sem informação estrutural escondida |
 | auditoria | colunas | obrigatórias |
 
-Constraint: `identifier` ou `name` deve existir. Arquivar não apaga medições.
+O cadastro exige nome ou brinco. Medições e Lotações referenciam o ID do Animal.
+Alterações de nome ou brinco preservam esses vínculos. Arquivar não apaga medições.
 
 ### `herd_groups`
 

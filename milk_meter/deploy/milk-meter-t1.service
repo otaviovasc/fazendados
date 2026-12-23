@@ -1,0 +1,20 @@
+[Unit]
+Description=Captura local MilkMeter T1 em modo sombra
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=milk-meter
+SupplementaryGroups=video
+WorkingDirectory=/opt/fazendados
+EnvironmentFile=/etc/milk-meter-t1.conf
+StateDirectory=milk-meter-t1
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m milk_meter --dados /var/lib/milk-meter-t1 capturar --fazenda ${FAZENDA_T1} --dispositivo ${CAMERA_T1} --baseline /etc/milk-meter-t1-baseline.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

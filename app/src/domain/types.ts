@@ -23,8 +23,8 @@ export type AnimalStatus = "ativo" | "arquivado";
 export interface Animal {
   id: string;
   farmId: string;
-  name: string; // nome ou brinco — identidade mínima (P-002 decidido)
-  tag?: string; // brinco, quando diferente do nome
+  name: string; // nome informado ou valor do brinco no cadastro sem nome
+  tag?: string; // número ou código do brinco informado
   status: AnimalStatus;
   archivedAt?: ISODate;
   archiveReason?: string;
