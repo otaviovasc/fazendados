@@ -11,7 +11,8 @@ Leia `AGENTS.md`, `MilkMeter-Blueprint/CAMPO.md`,
 `milk_meter/DECISOES_LOCAIS.md`. O fluxo de captura preserva ciclo anônimo,
 lacuna de imagem, referência em kg e pendência de sincronização.
 
-Instale somente o necessário no Debian:
+Em um notebook novo, siga `milk_meter/kit-debian/LEIA-PRIMEIRO.md`: o comando
+`fazendados-setup` já instala tudo. Para instalar somente o necessário:
 
 ```sh
 sudo apt update
