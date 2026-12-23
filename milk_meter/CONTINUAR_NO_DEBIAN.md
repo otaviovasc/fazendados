@@ -225,3 +225,40 @@ uma pessoa, com Animal e Controle leiteiro compatíveis. Leituras de webcam
 em kg, ciclos anônimos e resultados da demonstração ficam locais. Antes
 da ordenha oficial, confira esses casos e a reconexão com um registro real
 autorizado.
+
+### Converter a leitura do Waikato de kg para L
+
+A escala bovina do Waikato Mk V indica a massa total estimada pelo medidor
+proporcional. Leia a superfície líquida, abaixo da espuma. O ensaio de
+água do manual confere o medidor e não mede a densidade do leite.
+
+`L = kg ÷ densidade em kg/L`. A referência bovina ICAR de 1,030 kg/L
+permite estimar 11,6 kg como 11,3 L. Essa estimativa não é publicável.
+
+1. Confira o modelo do frasco, a câmera vinculada e o ensaio do medidor
+   conforme o manual. Identifique o frasco e meça a densidade do leite com
+   referência independente e temperatura conhecida nas condições de uso.
+2. Em outra série, compare pelo menos 10 leituras do Waikato em kg com
+   o volume de referência independente em L. Anote os pares em CSV privado
+   com cabeçalho `kg_waikato,litros_referencia`, usando ponto decimal.
+   Não gere a coluna de referência com a fórmula que está sendo testada.
+3. Após o ensaio, ative o perfil local:
+
+```sh
+python3 -m milk_meter --dados "$dados_t1" validar-conversao \
+  --posto T1 --medidor ID_DO_FRASCO --densidade DENSIDADE_MEDIDA \
+  --pares /pasta-privada/pares.csv
+```
+
+Os limites deste piloto são faixa mínima de 5 kg, viés absoluto até 1%
+e desvio individual até 3% após arredondamento para 0,1 L. Esses limites
+são critérios do projeto, separados da certificação ICAR e do teste com
+água do fabricante. O perfil vale para a câmera vinculada, o frasco
+declarado e a faixa ensaiada, a partir da sua ativação. Repita o ensaio
+se trocar o frasco, a câmera ou as condições de medição. Excluir o arquivo
+local `conversao-T1.json` desativa novas conversões; as revisões anteriores
+preservam seu cálculo e perfil.
+
+O Fazendados recebe o valor convertido somente após aceitar uma referência
+humana em kg. A revisão preserva a massa original, densidade e perfil. A
+estimativa óptica continua uma proposta.

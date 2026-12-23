@@ -81,6 +81,13 @@ def parse():
     demo.add_argument("--fazenda")
     demo.add_argument("--snapshot", type=Path)
     demo.add_argument("--fazendados-url")
+    estimated = commands.add_parser("estimar-litros", help="Estimativa sem efeito na sincronização.")
+    estimated.add_argument("kg")
+    validation = commands.add_parser("validar-conversao", help="Ativa perfil local após ensaio independente.")
+    validation.add_argument("--posto", choices=("T1", "T2", "T3"), required=True)
+    validation.add_argument("--densidade", required=True)
+    validation.add_argument("--medidor", required=True)
+    validation.add_argument("--pares", type=Path, required=True)
     prepare = commands.add_parser("preparar-posto", help="Cria a configuração local antes de vincular a webcam.")
     prepare.add_argument("--fazenda", required=True)
     prepare.add_argument("--fuso", default=TIMEZONE)
@@ -120,6 +127,10 @@ def parse():
 def main():
     os.umask(0o077)
     args = parse()
+    if args.command == "estimar-litros":
+        from .conversion import estimate
+        print(json.dumps({"litros_estimados": estimate(args.kg), "densidade_kg_l": 1.030, "validado": False}))
+        return
     if args.command == "demo":
         from .demo import serve_demo
         serve_demo(args.dados, args.porta, args.foto_demo, farm_id=args.fazenda,
@@ -136,7 +147,11 @@ def main():
         return
     farm = "fazenda-sintetica-t1" if args.command == "replay" else getattr(args, "fazenda", None)
     with Store(args.dados, farm, station=getattr(args, "posto", "T1")) as store:
-        if args.command == "importar":
+        if args.command == "validar-conversao":
+            from .conversion import configure
+            with args.pares.open(encoding="utf-8", newline="") as source:
+                print(json.dumps(configure(store, source, args.densidade, args.medidor, utc_now()), ensure_ascii=False))
+        elif args.command == "importar":
             with args.snapshot.open(encoding="utf-8") as stream:
                 store.import_snapshot(json.load(stream))
         elif args.command == "replay":
@@ -148,11 +163,18 @@ def main():
                 print(json.dumps(replay(store), ensure_ascii=False, indent=2))
         elif args.command == "capturar":
             from .camera import run
-            from .commissioning import assigned_device
+            from .commissioning import assigned_device, saved_bindings
             if (store.session() or {}).get("mode") == "demo":
                 raise ValueError("Use outra pasta privada para conectar uma webcam real.")
             with capture_lock(store.data_dir, store.station):
-                device, device_id = (args.dispositivo, None) if args.dispositivo else assigned_device(store)
+                profile = store.data_dir / f"conversao-{store.station}.json"
+                if args.dispositivo and profile.exists():
+                    binding = saved_bindings(store).get(store.station)
+                    if not binding or args.dispositivo != binding["device"]:
+                        raise ValueError("Desative o perfil do posto antes de usar outra webcam.")
+                    device, device_id = assigned_device(store)
+                else:
+                    device, device_id = (args.dispositivo, None) if args.dispositivo else assigned_device(store)
                 store.ensure_session(args.fuso, utc_now(), mode="camera", group_id=args.lote, shift=args.turno,
                                      operational_date=args.data_operacional, new=args.nova_sessao)
                 run(store, device, args.baseline, args.resolucao, args.fps, args.reserva_mib,

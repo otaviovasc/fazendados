@@ -151,7 +151,10 @@ const MilkOperation = (() => {
   }
   function historyRow(c) {
     const tr=document.createElement("tr"), animal=rowOf(c.animal_id), read=reading(c);
-    for(const value of [time(c.ended_at),c.station,animal?.name??"Sem identificação",animal?.tag??"—",read?.value!=null?`${fmt.format(read.value)} ${read.unit}`:"—",c.state==="salvo"?"Registrada":"Pendente"])tr.insertCell().textContent=value;
+    const converted = c.conversion;
+    const amount = converted ? `${fmt.format(converted.liters)} L · ${fmt.format(converted.source_kg)} kg`
+      : read?.value != null ? `${fmt.format(read.value)} ${read.unit}` : "—";
+    for(const value of [time(c.ended_at),c.station,animal?.name??"Sem identificação",animal?.tag??"—",amount,c.state==="salvo"?"Registrada":"Pendente"])tr.insertCell().textContent=value;
     return tr;
   }
   function panel(title) {

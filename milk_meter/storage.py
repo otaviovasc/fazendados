@@ -11,7 +11,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
-from .commissioning import STATIONS, configure, setup_snapshot
+from .commissioning import STATIONS, configure, saved_bindings, setup_snapshot
+from .conversion import accepted_conversion
 from .pastures import pasture_context, project_pastures
 
 SCHEMA = """
@@ -305,7 +306,7 @@ class Store:
         # consumed here (at the actual rise), never inferred from a previous
         # cycle or silently retargeted after a close.
         pending = station_state.get("pending_animal_id")
-        data = dict(station=self.station, side=position.get("side"), position=position.get("position"),
+        data = dict(station=self.station, capture_device_id=saved_bindings(self).get(self.station, {}).get("device_id"), side=position.get("side"), position=position.get("position"),
                     animal_id=pending, assignment_source="operador_preselecionado" if pending else None,
                     physical_line=line["value"] if line["source"] == "informada" else None,
                     line_hint=line["value"] if line["source"] == "prevista" else None,
@@ -501,6 +502,7 @@ class Store:
                     raise ValueError("Use a sessão atual para revisar limites.")
                 return self.resegment(kind, cycle, payload, at)
             before = {key: cycle[key] for key in ("animal_id", "side", "position", "reference", "unit", "review", "state", "reasons")}
+            before["conversion"] = cycle.get("conversion")
             changes = {}
             if kind == "identify":
                 animal_id = payload.get("animal_id")
@@ -523,6 +525,7 @@ class Store:
                 if kind == "accept" and (cycle["animal_id"] is None or cycle["reference"] is None):
                     raise ValueError("O ciclo segue pendente de identidade ou referência.")
                 changes["review"] = "aceito_sombra" if kind == "accept" else "adiado"
+                changes["conversion"] = accepted_conversion(self, cycle) if kind == "accept" and session["mode"] == "camera" else None
             elif kind == "undo":
                 row = self.db.execute(
                     """SELECT data FROM events WHERE farm_id=? AND cycle_id=? AND kind='revisao'
@@ -535,6 +538,7 @@ class Store:
                 raise ValueError("Ação local inválida.")
             if kind in ("identify", "reference", "position"):
                 changes["review"] = None
+                changes["conversion"] = None
             updated = before | changes
             reasons = [r for r in updated["reasons"] if r not in ("sem_identificacao", "sem_leitura")]
             if cycle["ended_at"] is not None:

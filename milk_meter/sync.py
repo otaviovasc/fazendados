@@ -100,9 +100,15 @@ def eligible(store, entry):
     cycle = store.cycle(entry["cycle_id"])
     if cycle["revision"] != entry["revision"] or cycle["state"] == "substituido":
         return None
-    if cycle.get("review") != "aceito_sombra" or not cycle.get("animal_id") or cycle.get("unit") != "L":
+    if cycle.get("review") != "aceito_sombra" or not cycle.get("animal_id"):
         return None
-    value = liters(cycle.get("reference"))
+    converted = cycle.get("conversion") or {}
+    if cycle.get("unit") == "L":
+        value = liters(cycle.get("reference"))
+    elif cycle.get("unit") == "kg" and converted.get("profile_id") and converted.get("source_kg") == cycle.get("reference"):
+        value = liters(converted.get("liters"))
+    else:
+        return None
     remote_session = entry["remote_session_id"]
     if remote_session is None:
         context = store.db.execute(
