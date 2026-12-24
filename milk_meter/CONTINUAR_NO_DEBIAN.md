@@ -4,6 +4,37 @@ Este arquivo é o ponto de retomada para o notebook Debian com **uma webcam
 fixa no medidor T1**. A etapa é local e em sombra. Não usa RFID, não grava no
 Fazendados remoto e não transforma uma leitura provisória em fato confirmado.
 
+## Teste rápido com uma teteira (comece por aqui)
+
+Abra o atalho **MilkMeter** na área de trabalho, ou rode
+`milk_meter/kit-debian/operar.sh`. Se o atalho não existir, crie com
+`milk_meter/kit-debian/atalho.sh`. Os dados ficam em `~/milkmeter/dados`.
+
+1. **Com internet, uma vez:** entre com a conta do Fazendados. A Fazenda e as
+   vacas vêm dessa conta. Ninguém digita ID. O notebook guarda a sessão, nunca
+   a senha, e só pede login de novo após 30 dias sem conectar.
+2. **Sessão e Pastos:** turno, lotes e pasto de origem.
+3. **Câmeras:** escolha a webcam da T1 e salve. Toque em **Marcar régua**,
+   enquadre o frasco inteiro e toque nos traços dos números pedidos (pelo menos
+   três, incluindo um alto e um baixo) e no meio do frasco. Confira o valor lido
+   e salve. Isso é feito uma vez por câmera; refaça se ela mudar de lugar.
+4. **Ordenha:** busque a vaca pelo nome ou brinco e aperte Enter. **Terminar e
+   ler** antes de esvaziar o frasco. Confira a linha amarela na foto e aperte
+   Enter, ou toque na altura certa, ou digite. Busca sem resultado oferece
+   **Cadastrar**. `Ctrl+Enter` começa e termina; `F6` reabre a última leitura.
+
+Se a webcam parar de enviar imagem, tire o cabo USB, espere 5 segundos e coloque
+na mesma entrada. A imagem volta sozinha.
+
+Não precisa de internet durante a ordenha. Sem a régua marcada, digite os kg. O programa guarda
+uma foto a cada 3 segundos (cerca de 100 MB por hora) e uma foto do instante de
+**Terminar**, presa ao registro. Não grava vídeo. Vaca nova criada sem internet
+vai para o Fazendados sozinha quando a internet voltar. As leituras em
+kg ficam só no notebook.
+
+O restante deste arquivo descreve a captura por vídeo com detecção automática,
+que continua disponível e depende de calibração.
+
 ## Antes de iniciar
 
 Leia `AGENTS.md`, `MilkMeter-Blueprint/CAMPO.md`,
@@ -191,7 +222,8 @@ painel o host verificado no Railway e a Fazenda local. Na etapa **Sessão**,
 abra **Conectar ao Fazendados**. O painel usa a API de login existente,
 verifica o ID da Fazenda e só então atualiza o cache. O login vale enquanto
 o processo do painel estiver rodando. O cadastro e o mapa seguem disponíveis
-offline no cache. A senha e o cookie não vão para disco, Git ou log.
+offline no cache. Neste painel, a senha e o cookie não vão para disco, Git ou log.
+A tela diária guarda só o token da sessão em `~/milkmeter/dados/sessao.json`.
 
 Com a sessão autenticada, a busca pode cadastrar explicitamente um Animal
 ausente usando o comando auditado do Fazendados. Um Animal já cadastrado

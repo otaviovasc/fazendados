@@ -27,6 +27,10 @@ SEGMENT_SECONDS = 30
 STATIONS = ("T1", "T2", "T3")
 
 
+class CameraError(ValueError):
+    """A webcam não pode ser aberta agora."""
+
+
 def validate_device(device):
     """Valida o dispositivo antes de abrir a câmera, sem tocar no hardware."""
     if device == "sim":

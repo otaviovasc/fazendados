@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -80,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             self.send_bytes(200, self.panel.read_bytes(), "text/html; charset=utf-8"); return
         assets = {"/painel.js": "text/javascript", "/operation.js": "text/javascript",
-                  "/pasture_board.js": "text/javascript", "/painel.css": "text/css"}
+                  "/pasture_board.js": "text/javascript", "/medidor.js": "text/javascript", "/painel.css": "text/css"}
         if path in assets:
             self.send_bytes(200, (ROOT / path[1:]).read_bytes(), assets[path] + "; charset=utf-8"); return
         if path == "/foto-demo.jpg" and self.photo_bytes:
@@ -123,6 +123,33 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health": self.send_json(200, {"ok": True, "mode": "local-only"}); return
         self.send_json(404, {"error": "not_found"})
 
+    def dispatch(self, kind, fields):
+        with Store(self.data_dir) as store:
+            if kind == "connect_catalog" and self.catalog:
+                result = {"ok": True, **self.catalog.connect(store, fields.get("username"), fields.get("password"))}
+            elif kind == "register_animal" and self.catalog:
+                cycle = store.cycle(fields["cycle_id"]) if isinstance(fields.get("cycle_id"), str) else None
+                session = store.session()
+                date = session["date"]
+                if cycle:
+                    date = store.db.execute("SELECT date FROM sessions WHERE id=? AND farm_id=?",
+                                            (cycle["session_id"], store.farm_id)).fetchone()["date"]
+                result = self.catalog.register(store, {"name": fields.get("name"), "tag": fields.get("tag"),
+                                                       "date": date})
+                linked = False
+                if cycle:
+                    try:
+                        store.action("identify", {"cycle_id": cycle["id"], "animal_id": result["animal"]["id"],
+                                                  "role": fields.get("role")})
+                        linked = True
+                    except ValueError:
+                        pass  # O cadastro seguiu o fluxo oficial; a associação pode ser revista.
+                result = {"ok": True, "created": result["created"], "animal_id": result["animal"]["id"],
+                          "linked": linked}
+            else:
+                result = store.action(kind, fields)
+        return result
+
     def do_POST(self):
         if not self.local_host(): self.send_json(400, {"error": "host_loopback_obrigatorio"}); return
         if urlparse(self.path).path != "/api/action":
@@ -143,31 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             kind = payload.get("kind")
             if not isinstance(kind, str) or not isinstance(payload.get("payload", {}), dict):
                 raise ValueError("ação inválida")
-            with Store(self.data_dir) as store:
-                fields = payload["payload"]
-                if kind == "connect_catalog" and self.catalog:
-                    result = {"ok": True, **self.catalog.connect(store, fields.get("username"), fields.get("password"))}
-                elif kind == "register_animal" and self.catalog:
-                    cycle = store.cycle(fields["cycle_id"]) if isinstance(fields.get("cycle_id"), str) else None
-                    session = store.session()
-                    date = session["date"]
-                    if cycle:
-                        date = store.db.execute("SELECT date FROM sessions WHERE id=? AND farm_id=?",
-                                                (cycle["session_id"], store.farm_id)).fetchone()["date"]
-                    result = self.catalog.register(store, {"name": fields.get("name"), "tag": fields.get("tag"),
-                                                           "date": date})
-                    linked = False
-                    if cycle:
-                        try:
-                            store.action("identify", {"cycle_id": cycle["id"], "animal_id": result["animal"]["id"],
-                                                      "role": fields.get("role")})
-                            linked = True
-                        except ValueError:
-                            pass  # O cadastro seguiu o fluxo oficial; a associação pode ser revista.
-                    result = {"ok": True, "created": result["created"], "animal_id": result["animal"]["id"],
-                              "linked": linked}
-                else:
-                    result = store.action(kind, fields)
+            result = self.dispatch(kind, payload.get("payload", {}))
             if result.get("boundary"):
                 threading.Thread(target=background_boundary, daemon=True,
                                  args=(self.data_dir, result["boundary"], self.sync_config,

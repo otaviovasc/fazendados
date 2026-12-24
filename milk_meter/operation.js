@@ -29,7 +29,7 @@ const MilkOperation = (() => {
     if (!root || booted) return;
     booted = true;
     root.innerHTML = `<header class="op-head"><div class="op-brand"><span class="op-mark">M</span><div><strong>MilkMeter</strong><small>FAZENDADOS</small></div></div><div class="op-stats" id="opStats"></div><button type="button" id="opFinish">Encerrar ordenha</button></header>
-      <div class="op-cards">${posts.map((key,i)=>`<article class="op-card" data-post="${key}" data-tone="waiting"><div class="op-card-head"><button type="button" data-select="${key}"><kbd>F${i+1}</kbd> TETEIRA ${i+1}</button><span data-camera></span></div><div class="op-state"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"></svg><span></span></div><div class="op-cow"><strong data-name></strong><small data-tag></small></div><div class="op-search"><input type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="op-options-${key}" placeholder="Nome ou brinco" aria-label="Identificar vaca na teteira ${i+1}"><ul class="op-options" id="op-options-${key}" role="listbox" hidden></ul></div><div class="op-volume"><div><span class="op-number">—</span><span class="op-unit"></span><small data-quality></small></div><div class="op-tube" aria-hidden="true"><i></i></div></div><div class="op-card-foot"><span data-elapsed></span><span data-last></span></div></article>`).join("")}</div>
+      <div class="op-cards">${posts.map((key,i)=>`<article class="op-card" data-post="${key}" data-tone="waiting"><div class="op-card-head"><button type="button" data-select="${key}"><kbd>F${i+1}</kbd> TETEIRA ${i+1}</button><span data-camera></span></div><div class="op-state"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"></svg><span></span></div><div class="op-cow"><strong data-name></strong><small data-tag></small></div><div class="op-search"><input type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="op-options-${key}" placeholder="Nome ou brinco" aria-label="Identificar vaca na teteira ${i+1}"><ul class="op-options" id="op-options-${key}" role="listbox" hidden></ul></div><div class="op-volume"><div><span class="op-number">—</span><span class="op-unit"></span><small data-quality></small></div><div class="op-tube" aria-hidden="true"><i></i></div></div><div class="op-actions" hidden><button type="button" class="primary" data-act="main"></button><button type="button" data-act="side"></button></div><div class="op-card-foot"><span data-elapsed></span><span data-last></span></div></article>`).join("")}</div>
       <section class="op-history" aria-labelledby="opHistoryTitle"><div class="op-history-head"><h2 id="opHistoryTitle">Últimos registros</h2><span id="opFeedback"></span></div><table><thead><tr><th>Hora</th><th>Teteira</th><th>Vaca</th><th>Brinco</th><th>Leitura</th><th>Situação</th></tr></thead><tbody id="opRows"></tbody></table></section>
       <footer class="op-shortcuts">${shortcuts.map(([k,l])=>button(k,l)).join("")}</footer><dialog class="op-panel" id="opPanel"></dialog>`;
     for (const card of root.querySelectorAll("[data-post]")) {
@@ -46,6 +46,8 @@ const MilkOperation = (() => {
       });
     }
     root.addEventListener("click", event=>{
+      const act=event.target.closest("[data-act]");
+      if(act){const key=act.closest("[data-post]").dataset.post;select(key,false);if(act.dataset.act==="main")main(key);else side(key,act);return;}
       const key=event.target.closest("[data-op-key]")?.dataset.opKey;
       if (key) command(key);
     });
@@ -95,7 +97,8 @@ const MilkOperation = (() => {
     if (!values.length && draft?.query.trim() && view.live_catalog?.can_register) {
       const li=document.createElement("li"), create=document.createElement("button");
       create.textContent=`Cadastrar "${draft.query.trim()}"`;
-      create.onclick=()=>action("register_animal",{name:draft.query.trim(),...(draft.cycle?{cycle_id:draft.cycle}:{})},"opFeedback");
+      create.onmousedown=event=>event.preventDefault();
+      create.onclick=()=>view.desk?enroll(key):action("register_animal",{name:draft.query.trim(),...(draft.cycle?{cycle_id:draft.cycle}:{})},"opFeedback");
       li.append(create);list.append(li);
     }
     list.hidden=!list.children.length;
@@ -110,16 +113,67 @@ const MilkOperation = (() => {
   }
   async function link(key,animal) {
     const draft=drafts.get(key); if(!draft)return;
+    if(view.desk&&!draft.cycle){
+      const started=await action("start_cycle",{station:key,animal_id:animal.id},"opFeedback");
+      if(started){if(drafts.get(key)===draft)cancel(key);put(by("opFeedback"),`${animal.name} na teteira ${key[1]}. Termine quando o leite parar.`);}
+      return;
+    }
     const target=draft.cycle?{cycle_id:draft.cycle}:{station:key,expected_idle:true,expected_latest:draft.latest};
     const result=await action("identify",{...target,animal_id:animal.id,role:"operador"},"opFeedback");
     if(result && !result.ok){put(by("opFeedback"),"O ciclo mudou. Confira a teteira antes de associar.");return;}
     if(result?.ok){undoTarget=target; if(drafts.get(key)===draft)cancel(key);put(by("opFeedback"),`${animal.name} vinculada a ${key}.`);}
   }
+  /* Uso diário: a pessoa abre e fecha cada vaca, e confirma os kg lidos na foto. */
+  const scaled=key=>Boolean(view.desk?.stations?.[key]?.scaled);
+  const finishing=new Set();
+  function enroll(key) {
+    const draft=drafts.get(key), session=view.session??{};
+    MilkGauge.register(draft.query.trim(),{cycleId:draft.cycle,station:key,groups:view.groups??[],preferred:session.plan==="segundo"?session.second_group_id:session.plan==="primeiro"?session.first_group_id:null,
+      done:async(id,label)=>{
+        cancel(key);
+        const placed=draft.cycle?(await refresh(),true):await action("start_cycle",{station:key,animal_id:id},"opFeedback");
+        if(placed)put(by("opFeedback"),`${label} cadastrada na teteira ${key[1]}.`);select(key,true);
+      }});
+  }
+  function mark(key) { MilkGauge.calibrate(key,view.desk?.stations?.[key]?.rotation??0,refresh); }
+  function check(cycle) {
+    MilkGauge.confirm(cycle,rowOf(cycle.animal_id),{scaled:scaled(cycle.station),mark:()=>mark(cycle.station),
+      done:async kg=>{await refresh();put(by("opFeedback"),`${rowOf(cycle.animal_id)?.name??"Sem identificação"} · ${fmt.format(kg)} kg registrado.`);select(cycle.station,true);}});
+  }
+  async function main(key) {
+    const active=postOf(key).active;
+    if(!active){
+      const draft=drafts.get(key), animal=draft&&matches(draft.query)[draft.index];
+      if(animal)return link(key,animal);
+      await action("start_cycle",{station:key,animal_id:null},"opFeedback");
+      return select(key,true);
+    }
+    if(finishing.has(key))return;
+    finishing.add(key);
+    const result=await action("finish_cycle",{station:key,cycle_id:active.id},"opFeedback");
+    finishing.delete(key);
+    if(result){cancel(key);check(result.cycle);}
+  }
+  async function side(key,node) {
+    const active=postOf(key).active;
+    if(!active)return mark(key);
+    if(node.dataset.sure!==active.id){node.dataset.sure=active.id;put(node,"Apagar mesmo?");setTimeout(()=>{delete node.dataset.sure;},3000);return;}
+    if(await action("discard_cycle",{station:key,cycle_id:active.id},"opFeedback")){cancel(key);put(by("opFeedback"),"Ordenha apagada.");select(key,true);}
+  }
+  function actions(card,key,cycle) {
+    card.querySelector(".op-actions").hidden=!view.desk;
+    if(!view.desk)return;
+    const [first,second]=card.querySelectorAll("[data-act]");
+    put(first,cycle?"Terminar e ler":"Começar sem nome");
+    if(!cycle)put(second,scaled(key)?"Refazer régua":"Marcar régua");else if(!second.dataset.sure)put(second,"Cancelar");
+    second.hidden=!cycle&&!view.camera_setup?.bindings?.[key]&&!view.desk.stations?.[key]?.fixed;
+  }
   function render(state) {
     view=state; mount(); if(!booted)return;
     const latest=(state.cycles??[]).filter(c=>c.ended_at&&c.state!=="substituido").sort((a,b)=>Date.parse(b.ended_at)-Date.parse(a.ended_at));
     const knownTotal=latest.filter(c=>c.unit==="L"&&c.review==="aceito_sombra").reduce((sum,c)=>sum+c.reference,0);
-    const stats=[["Turno",{manha:"Manhã",tarde:"Tarde",unica:"Único"}[view.session?.shift]??"Em aberto"],["Hora",time(new Date().toISOString())],["Ciclos",view.operation?.finalized_count??latest.length],["Litros registrados",fmt.format(view.operation?.confirmed_l_total_l??knownTotal)],["Pendências",view.counts?.revisar??0],["Sincronização",view.session?.mode==="demo"?"Simulação":view.milking?.start_network==="offline"?"Offline":"Local"]];
+    const stats=[["Turno",{manha:"Manhã",tarde:"Tarde",unica:"Único"}[view.session?.shift]??"Em aberto"],["Hora",time(new Date().toISOString())],["Ciclos",view.operation?.finalized_count??latest.length],view.desk?["Kg confirmados",fmt.format(latest.filter(c=>c.unit==="kg").reduce((sum,c)=>sum+(c.reference??0),0))]:["Litros registrados",fmt.format(view.operation?.confirmed_l_total_l??knownTotal)],["Pendências",view.counts?.revisar??0],["Sincronização",view.session?.mode==="demo"?"Simulação":view.desk?view.live_catalog?.connected?"Conectado":"Offline":view.milking?.start_network==="offline"?"Offline":"Local"]];
+    put(by("operationRoot").querySelector('[data-op-key="Ctrl+Enter"]').lastChild,view.desk?" Começar / terminar":" Contingência");
     const header=by("opStats");
     if(!header.children.length) for(const [label] of stats){const div=document.createElement("div");const a=document.createElement("small"), b=document.createElement("strong");a.textContent=label;div.append(a,b);header.append(div);}
     stats.forEach(([,value],index)=>put(header.children[index].lastChild,value));
@@ -142,6 +196,9 @@ const MilkOperation = (() => {
       card.querySelector(".op-tube i").style.height=usable&&read.scale_max>0?`${Math.min(100,read.value*100/read.scale_max)}%`:"0%";
       const seconds=cycle?Math.max(0,Math.floor((Date.now()-Date.parse(cycle.started_at))/1000)):0;
       put(card.querySelector("[data-elapsed]"),cycle?`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`:post.pending_animal_id?"Próximo ciclo":" ");
+      actions(card,key,cycle);
+      const trouble=["sem_sinal","desconectada","disco_cheio"].includes(view.desk?.stations?.[key]?.camera)&&bound;
+      if(trouble&&!usable)put(card.querySelector("[data-quality]"),MilkGauge.cameraHelp[view.desk.stations[key].camera]);
       const last=reading(saved);
       put(card.querySelector("[data-last]"),saved?`Último · ${last?.value!=null?fmt.format(last.value)+" "+last.unit:time(saved.ended_at)}`:" ");
     }
@@ -153,7 +210,7 @@ const MilkOperation = (() => {
     const tr=document.createElement("tr"), animal=rowOf(c.animal_id), read=reading(c);
     const converted = c.conversion;
     const amount = converted ? `${fmt.format(converted.liters)} L · ${fmt.format(converted.source_kg)} kg`
-      : read?.value != null ? `${fmt.format(read.value)} ${read.unit}` : "—";
+      : read?.value != null ? `${c.reference == null ? "≈ " : ""}${fmt.format(read.value)} ${read.unit}` : "—";
     for(const value of [time(c.ended_at),c.station,animal?.name??"Sem identificação",animal?.tag??"—",amount,c.state==="salvo"?"Registrada":"Pendente"])tr.insertCell().textContent=value;
     return tr;
   }
@@ -167,6 +224,7 @@ const MilkOperation = (() => {
     const post=postOf(station), latest=(view.cycles??[]).filter(c=>c.station===station&&c.ended_at&&c.state!=="substituido")[0];
     if(key==="F4") return action("line",{value:view.line?.value==="cima"?"baixo":"cima"},"opFeedback");
     if(key==="F8"){showStage("review");return;}
+    if(key==="F6"&&view.desk){if(latest)check(latest);return;}
     if(key==="F6"||key==="F7"){
       const cycle=key==="F6"?post.active??latest:latest;
       if(cycle){showStage("review");choose(cycle);by(key==="F6"?"reference":"animal").focus();}
@@ -182,14 +240,18 @@ const MilkOperation = (() => {
       return;
     }
     if(key==="F9"){
-      const dialog=panel(`Prévia · ${station}`),img=document.createElement("img");img.alt=`Imagem da teteira ${station}`;img.src=`/preview.png?station=${station}&t=${Date.now()}`;dialog.append(img);return;
+      const dialog=panel(`Prévia · ${station}`),img=document.createElement("img");img.alt=`Imagem da teteira ${station}`;const load=()=>{img.src=`/preview.png?station=${station}&t=${Date.now()}`;};
+      if(view.desk){MilkGauge.post("aim",{station});const timer=setInterval(()=>{if(img.isConnected&&dialog.open)load();else clearInterval(timer);},1000);}
+      load();dialog.append(img);return;
     }
     if(key==="F10"){const dialog=panel("Sessão de ordenha");const p=document.createElement("p");p.textContent=`${view.session?.date??""} · ${view.line?.value==="baixo"?"Linha de baixo":view.line?.value==="cima"?"Linha de cima":"Linha em aberto"} · ${view.live_catalog?.farm_name??"Armazenamento local"}`;dialog.append(p);return;}
+    if(key==="Ctrl+Enter"&&view.desk){main(station);return;}
     if(key==="Ctrl+Enter"){action("contingency",{station},"opFeedback");return;}
     if(key==="Ctrl+Z"&&undoTarget){action("undo",undoTarget,"opFeedback");return;}
     if(key==="Esc"){if(by("opPanel").open)by("opPanel").close();else{cancel(station);select(station,true);}}
   }
   document.addEventListener("keydown",event=>{
+    if(MilkGauge.isOpen()){if(/^F\d+$/.test(event.key)){event.preventDefault();event.stopImmediatePropagation();}else if(event.key!=="Tab")event.stopImmediatePropagation();return;}
     const active=booted&&!by("operationRoot").closest("[data-stage]").hidden;
     if(!active){if(event.key==="Escape"&&view.milking?.phase==="active"&&!event.defaultPrevented){event.preventDefault();event.stopImmediatePropagation();showStage("milking");select(station,true);}return;}
     if(by("opPanel").open&&event.key!=="Escape")return;

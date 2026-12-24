@@ -9,7 +9,8 @@ import { env } from './env.js';
 import { toFarm, toUser } from './mappers.js';
 
 const COOKIE_NAME = 'fazendados_session';
-const THIRTY_DAYS_MS = 60 * 60 * 24 * 30 * 1000;
+const DAY_MS = 60 * 60 * 24 * 1000;
+const THIRTY_DAYS_MS = 30 * DAY_MS;
 
 export type AuthContext = { user: User; farm: Farm };
 export type AppEnv = { Variables: { auth: AuthContext } };
@@ -68,6 +69,11 @@ export async function resolveAuth(token: string | undefined): Promise<AuthContex
     .limit(1);
   const row = rows[0];
   if (!row) return null;
+  // Em uso, a sessão se renova (no máximo uma gravação por dia). Parada por 30 dias, vence.
+  const now = Date.now();
+  if (row.session.expiresAt.getTime() - now < THIRTY_DAYS_MS - DAY_MS) {
+    await getDb().update(authSessions).set({ expiresAt: new Date(now + THIRTY_DAYS_MS) }).where(eq(authSessions.id, row.session.id));
+  }
   return { user: toUser(row.user), farm: toFarm(row.farm) };
 }
 

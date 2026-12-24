@@ -36,6 +36,30 @@ _COOKIE = re.compile(r"(?:^|;)\s*fazendados_session=([^;\s]+)")
 _TOKEN = re.compile(r"^[A-Za-z0-9._~-]{16,512}$")
 
 
+def _given_name(name, tag):
+    """Mesma regra do Fazendados (domain/animalIdentity.ts): o brinco repetido no nome não é um nome."""
+    name, tag = str(name or "").strip(), str(tag or "").strip()
+    if not tag:
+        return name
+    if name == tag or name.lower() == f"brinco {tag.lower()}":
+        return ""
+    if tag.isdigit() and name.startswith(f"{tag} "):
+        return re.sub(r"^-\s+", "", name[len(tag):].strip())
+    return name
+
+
+def same_identity(existing, name, tag):
+    """Brinco igual é o mesmo Animal; nome igual também, salvo se os dois brincos existem e diferem."""
+    tag, other = _normal(tag), _normal(existing.get("tag"))
+    if tag and tag == other:
+        return True
+    name = name or tag
+    if _normal(_given_name(existing.get("name"), existing.get("tag")) or existing.get("name")) != _normal(
+            _given_name(name, tag) or name):
+        return False
+    return not (tag and other and tag != other)
+
+
 def _normal(value):
     decomposed = unicodedata.normalize("NFKD", str(value or "").casefold())
     return " ".join("".join(char for char in decomposed if not unicodedata.combining(char)).split())
@@ -51,10 +75,13 @@ class CatalogConnection:
 
     def __init__(self, origin, farm_id, *, allowed_host="fazendados-production.up.railway.app", timeout=8, opener=None):
         parsed = urlparse(origin)
-        if (parsed.scheme != "https" or parsed.hostname != allowed_host or parsed.username
+        # HTTP só na própria máquina, para ensaiar contra o app local.
+        loopback = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
+        if (not loopback and (parsed.scheme != "https" or parsed.hostname != allowed_host) or parsed.username
                 or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
             raise ValueError("A origem do Fazendados deve ser HTTPS e o host deve estar fixado no CLI.")
-        if not isinstance(farm_id, str) or not farm_id.strip():
+        # None: a Fazenda ainda será descoberta pela sessão autenticada, em open_farm.
+        if farm_id is not None and (not isinstance(farm_id, str) or not farm_id.strip()):
             raise ValueError("Informe a Fazenda esperada.")
         self.origin = origin.rstrip("/")
         self.farm_id = farm_id
@@ -66,7 +93,7 @@ class CatalogConnection:
         self.transport = self
 
     def _request(self, method, path, payload=None, *, authenticated=False):
-        if path not in ("/api/login", "/api/bootstrap", "/api/commands"):
+        if path not in ("/api/login", "/api/logout", "/api/bootstrap", "/api/commands"):
             raise ValueError("Rota do catálogo não autorizada.")
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode() if payload is not None else None
         headers = {"Accept": "application/json"}
@@ -84,6 +111,8 @@ class CatalogConnection:
         except urllib.error.HTTPError as error:
             if error.code in (401, 403):
                 self._connected = False
+            if error.code == 401 and authenticated:
+                self._cookie = None
             if error.code in (400, 404, 409, 422) and method == "POST":
                 raise CatalogRejected("O Fazendados rejeitou a operação.") from None
             if error.code in (401, 403):
@@ -133,6 +162,10 @@ class CatalogConnection:
         if getattr(store, "farm_id", None) != self.farm_id:
             raise CatalogError("A pasta local pertence a outra Fazenda.")
         bootstrap = self._request("GET", "/api/bootstrap", authenticated=True)
+        # Sessão vencida ou revogada chega como resposta 200, sem estado.
+        if isinstance(bootstrap, dict) and bootstrap.get("authenticated") is False:
+            self._cookie, self._connected = None, False
+            raise CatalogError("A conta saiu do Fazendados. Entre de novo.")
         state = bootstrap.get("state") if isinstance(bootstrap, dict) else None
         farm = state.get("farm") if isinstance(state, dict) else None
         if bootstrap.get("authenticated") is not True or not isinstance(farm, dict) or farm.get("id") != self.farm_id:
@@ -152,6 +185,33 @@ class CatalogConnection:
         self._farm_name = state["farm"].get("name")
         self._connected = True
         return self.view(store)
+
+    def open_farm(self, username, password):
+        """Autentica e devolve o bootstrap. No primeiro uso, a Fazenda vem da sessão, nunca de digitação."""
+        self._login(username, password)
+        try:
+            bootstrap = self._request("GET", "/api/bootstrap", authenticated=True)
+            state = bootstrap.get("state") if isinstance(bootstrap, dict) else None
+            farm = state.get("farm") if isinstance(state, dict) else None
+            if bootstrap.get("authenticated") is not True or not isinstance(farm, dict) \
+                    or not isinstance(farm.get("id"), str) or not farm["id"].strip():
+                raise CatalogError("O Fazendados não confirmou a Fazenda desta conta.")
+            if self.farm_id not in (None, farm["id"]):
+                raise CatalogError("Esta conta é de outra Fazenda. Este notebook já está ligado a uma Fazenda.")
+        except Exception:
+            self._cookie, self._connected = None, False
+            raise
+        self.farm_id, self._farm_name, self._connected = farm["id"], farm.get("name"), True
+        return bootstrap
+
+    def refresh(self, store):
+        try:
+            bootstrap, state = self._verified_bootstrap(store)
+        except CatalogOffline:
+            self._connected = False
+            raise
+        store.import_snapshot(bootstrap)
+        self._farm_name, self._connected = state["farm"].get("name"), True
 
     def request(self, method, path, payload=None):
         """Transport-compatible boundary for the existing end-of-session sync."""
@@ -192,7 +252,7 @@ class CatalogConnection:
         def exact(row):
             if row.get("status") not in (None, "ativo"):
                 return False
-            return (name and _normal(row.get("name")) == _normal(name)) or (tag and _normal(row.get("tag")) == _normal(tag))
+            return same_identity(row, name, tag)
         matches = [row for row in animals if isinstance(row, dict) and exact(row)]
         if len(matches) > 1:
             store.import_snapshot(bootstrap)

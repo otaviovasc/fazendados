@@ -75,6 +75,11 @@ def parse():
     ui.add_argument("--sync-config", type=Path)
     ui.add_argument("--fazendados-url")
     ui.add_argument("--sincronizar-medicoes", action="store_true")
+    daily = commands.add_parser("operar", help="Tela diária do ordenhador, com câmera e cadastro.")
+    daily.add_argument("--porta", type=int, default=8790)
+    daily.add_argument("--fazendados-url", default="https://fazendados-production.up.railway.app")
+    daily.add_argument("--janela", action="store_true", help="Abre em tela cheia e encerra ao fechar a janela.")
+    daily.add_argument("--dispositivo", choices=("sim",), help="Câmera simulada, para ensaio.")
     demo = commands.add_parser("demo", help="Simula três câmeras e a rotina do operador no painel.")
     demo.add_argument("--porta", type=int, default=8781)
     demo.add_argument("--foto-demo", type=Path)
@@ -130,6 +135,10 @@ def main():
     if args.command == "estimar-litros":
         from .conversion import estimate
         print(json.dumps({"litros_estimados": estimate(args.kg), "densidade_kg_l": 1.030, "validado": False}))
+        return
+    if args.command == "operar":
+        from .operar import serve as operate
+        operate(args.dados, args.porta, args.fazendados_url, window=args.janela, device=args.dispositivo)
         return
     if args.command == "demo":
         from .demo import serve_demo

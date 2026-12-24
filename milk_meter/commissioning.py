@@ -61,7 +61,7 @@ def setup_snapshot(store, demo):
     }
 
 
-def configure(store, bindings, *, demo, at):
+def configure(store, bindings, *, demo, at, during_milking=False):
     if not isinstance(bindings, dict) or set(bindings) != set(STATIONS):
         raise ValueError("Informe o vínculo dos três medidores, deixando os demais em branco.")
     requested = [value for value in bindings.values() if value is not None]
@@ -73,7 +73,7 @@ def configure(store, bindings, *, demo, at):
               if value != previous.get(station, {}).get("device_id")}
     if not edited:
         return {"ok": True}
-    if store.milking()["phase"] == "active" or store.any_active():
+    if store.milking()["phase"] == "active" and not during_milking or store.any_active():
         raise ValueError("A configuração pode ser ajustada antes da próxima ordenha.")
     if any(value is not None and value not in devices for value in edited.values()):
         raise ValueError("Selecione uma webcam que esteja conectada neste notebook.")

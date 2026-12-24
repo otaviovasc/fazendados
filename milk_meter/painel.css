@@ -232,3 +232,53 @@ kbd { display:inline-block; background:#253246; border:1px solid #5a6c83; border
 #mapExtent { position:absolute; right:10px; top:10px; z-index:1; color:#26382e; background:#fffdf5; border-color:#c9c2ac; font-size:13px; }
 #mapExtent:focus-visible { outline-color:#1a4a38; }
 #pastureMap { height:clamp(315px,53vh,650px); }
+
+/* Uso diário: ações no card, conferência da leitura e marcação da régua. */
+.op-card { grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto; }
+.op-actions { display:grid; grid-template-columns:1.6fr 1fr; gap:8px; }
+.op-actions button { min-height:44px; font-weight:700; white-space:nowrap; }
+.op-actions:has([data-act="side"][hidden]) { grid-template-columns:1fr; }
+.op-actions button:not(.primary) { background:#0b101866; border-color:#ffffff38; font-weight:600; }
+body:has(.op-actions:not([hidden])) .op-number { font-size:clamp(46px,5.4vw,84px); }
+body.needs-login :is(.steps,.offline,#setup,#setupStatus) { display:none; }
+body.needs-login main { grid-template-rows:1fr; }
+body.needs-login #setupTitle, body.needs-login [data-stage="setup"] .wizard-heading > p { display:none; }
+body.needs-login #catalogConnection { max-width:760px; padding:24px; }
+body.needs-login #catalogSummary { font-size:26px; }
+#catalogConnection form { align-items:end; margin-top:12px; }
+.gauge { width:min(1240px,96vw); height:min(94vh,900px); max-width:none; max-height:none; padding:0; color:var(--ink); background:#111a26; border:1px solid #53647b; border-radius:14px; overflow:hidden; }
+.gauge[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
+.gauge::backdrop { background:#080d15d9; }
+.gauge-small { width:min(520px,94vw); height:fit-content; }
+.gauge-confirm { width:min(980px,96vw); }
+.gauge-head { height:auto; padding:12px 18px; justify-content:space-between; box-shadow:none; }
+.gauge-head h2 { margin:0; font-size:20px; }
+.gauge-body { min-height:0; padding:16px; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:18px; }
+.gauge-small .gauge-body { grid-template-columns:1fr; }
+.gauge-stage { position:relative; min-width:0; min-height:0; display:grid; }
+.gauge-photo, .gauge-live { width:100%; height:100%; min-height:0; object-fit:contain; background:#05080d; border-radius:10px; }
+.gauge-empty { display:grid; place-items:center; margin:0; color:var(--muted); background:#05080d; border-radius:10px; }
+.gauge-touch { cursor:crosshair; }
+.gauge-line { stroke:#ffe04d; stroke-width:3; } .gauge-line-shadow { stroke:#000a; stroke-width:7; }
+.gauge-dot { fill:#ffe04d; stroke:#000; stroke-width:1.5; } .gauge-label { fill:#ffe04d; stroke:#000; stroke-width:4; paint-order:stroke; font:700 20px system-ui; }
+.gauge-lens { position:absolute; left:12px; top:12px; width:190px; height:190px; display:none; border:2px solid #ffe04d; border-radius:12px; background:#05080d; pointer-events:none; }
+.gauge-lens.on { display:block; }
+.gauge-form { min-height:0; overflow:auto; padding:4px; display:grid; gap:12px; align-content:start; }
+.gauge-form p, .gauge-form h3 { margin:0; } .gauge-form label { display:grid; }
+.gauge-form button { min-height:46px; } .gauge-form > .primary { min-height:56px; font-size:18px; }
+button:disabled { opacity:.45; cursor:default; }
+.gauge-cow { font-size:22px; font-weight:700; }
+.gauge-value { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+.gauge-value input { width:100%; min-height:104px; font-size:68px; font-weight:780; letter-spacing:-.05em; text-align:right; }
+.gauge-value span { color:var(--ink); font-size:30px; font-weight:700; }
+.gauge-hint { color:#dbe9f9; font-size:15px; line-height:1.4; } .gauge-hint:empty { display:none; }
+.gauge-result { color:#ffe04d; font-size:20px; font-weight:700; }
+.gauge-guide { padding:10px 12px; background:#12316d; border:1px solid #3476f2; border-radius:9px; font-size:16px; font-weight:650; }
+.gauge-rows { display:grid; gap:6px; }
+.gauge-row { display:grid; grid-template-columns:62px auto 1fr auto; align-items:center; gap:7px; padding:4px; border:1px solid transparent; border-radius:9px; }
+.gauge-row:last-child { grid-template-columns:1fr auto; padding-left:10px; }
+.gauge-row[data-active="true"] { border-color:#3476f2; background:#12316d66; }
+.gauge-row :is(input,button) { min-height:38px; padding:4px 8px; }
+.gauge-target { fill:none; stroke:#ffe04d; stroke-width:1; }
+body.signed-out [data-stage="setup"]:not([hidden]) { display:flex; flex-direction:column; }
+body.signed-out #catalogConnection { order:-1; margin:0 0 20px; flex:none; border-color:#3476f2; }

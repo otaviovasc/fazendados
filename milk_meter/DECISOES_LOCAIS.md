@@ -141,3 +141,26 @@ Sem contrato do cadastro de campo, o mapa não deduz entrada ou saída de
 Pasto, data anterior, ordem física nem hora da movimentação. O responsável
 confere a data operacional e a validade do histórico antes de interpretar a
 duração. Origem digitada e transferência formal são eventos distintos.
+
+## Tela diária com ciclo manual (24/12/2026)
+
+Pedido do responsável pela Fazenda para o primeiro teste em uma teteira.
+
+- **Foto a cada 3 s no lugar do vídeo**, por webcam. O detector atual espera 5
+  amostras por segundo e não lê essas fotos. Antes de voltar à detecção
+  automática, ele precisa ser refeito para esse ritmo.
+- **Uma tela só.** O uso diário evolui o painel existente; não há segunda interface.
+- **Ciclo aberto e fechado pela pessoa.** A foto do instante
+  de terminar fica presa ao ciclo e serve depois como par foto–referência.
+- **A Fazenda vem da sessão autenticada**, nunca de um ID digitado.
+- **Vaca nova pode nascer sem internet**, com ID provisório local. No envio, usa
+  `RegisterAnimal` e troca o ID em todos os ciclos. A regra de identidade
+  duplicada é a mesma do Fazendados.
+- **Leituras em kg continuam locais.** Nenhuma medição é publicada por esta tela.
+- Turno e lote seguem escolhidos pela pessoa, sem dedução pelo relógio.
+- **Login lembrado.** O token da sessão fica em `sessao.json` (`600`), na pasta privada.
+  A senha não é gravada. Ver D-044 em `docs/DECISIONS.md`.
+- **Leitura por foto é proposta.** `leitor.py` procura a borda do líquido abaixo da espuma e
+  converte pela régua marcada, supondo frasco cônico. Fica em `reading`; só a confirmação
+  da pessoa vira `reference`. Borda fraca não preenche o valor. Foi medida apenas em
+  fotos de catálogo com leite pintado; falta comparar com leituras humanas no frasco real.

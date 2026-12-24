@@ -76,7 +76,10 @@ ls -l /dev/v4l/by-path/
 ~/milkmeter/.venv/bin/python ~/milkmeter/kit/previa.py /dev/video0   # q sai
 ```
 
-Depois abra `claude` ou `codex` em `~/code/fazendados` e peça:
+Para a ordenha, abra o atalho **MilkMeter** na área de trabalho. O passo a passo
+está no começo de `milk_meter/CONTINUAR_NO_DEBIAN.md`.
+
+Para continuar o desenvolvimento, abra `claude` ou `codex` em `~/code/fazendados` e peça:
 
 > Leia AGENTS.md e milk_meter/CONTINUAR_NO_DEBIAN.md e me ajude a fazer o
 > primeiro ensaio do T1.

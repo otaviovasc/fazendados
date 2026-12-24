@@ -372,6 +372,17 @@ Sessão; não cria fatos nem altera registros. Regras:
 - Lacunas ficam separadas de produção baixa e nunca viram zero. Textos são
   observações para conferir, sem causa, saúde ou fase da lactação.
 
+### D-044 — Sessão renovada pelo uso e lembrada no notebook da ordenha
+
+- **Contexto:** o notebook da ordenha não pode pedir login a cada abertura.
+- **Decisão:** a sessão do Fazendados vale 30 dias a partir do último uso, com no
+  máximo uma renovação por dia. O MilkMeter guarda o token da sessão, nunca a
+  senha, em arquivo privado do usuário (`600`), fora do Git.
+- **Consequências:** o notebook só volta a pedir login após 30 dias sem conectar,
+  ao sair da conta ou se a sessão for revogada. O cookie do navegador continua
+  com 30 dias a partir do login. Quem tiver acesso ao usuário do notebook tem
+  acesso à conta; **Sair da conta** revoga a sessão no servidor.
+
 ## Pendentes
 
 | ID | Decisão | Recomendação atual |

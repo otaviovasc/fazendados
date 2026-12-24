@@ -4,7 +4,23 @@ Captura local para ensaio em sombra. O coletor usa Python, SQLite e uma única
 entrada FFmpeg. O painel é outro processo e serve apenas em `127.0.0.1`. Cada
 diretório privado pertence a uma Fazenda configurada no posto. Produção diária,
 Coleta e Controle leiteiro do Fazendados continuam sendo registros distintos.
-Nenhum comando desta etapa escreve no Fazendados.
+A única escrita no Fazendados é o cadastro de Animal novo pelo painel conectado.
+
+## Uso diário
+
+`operar` serve o mesmo painel (`painel.*`, `operation.js`) com webcams, login
+lembrado e ciclo manual: escolher a vaca começa, **Terminar e ler** fecha. O
+programa propõe os kg lidos na foto (`leitor.py`) e a pessoa confirma
+(`medidor.js`). A régua de cada câmera é marcada uma vez, na etapa Câmeras.
+Guarda uma foto a cada 3 s, sem vídeo (`fotos.py`). Cadastra Animais novos com ou
+sem internet (`operar.py`).
+
+```sh
+python3 -m milk_meter --dados "$HOME/milkmeter/dados" operar --janela
+# ensaio contra o app local, com câmera simulada:
+python3 -m milk_meter --dados "$(mktemp -d)" operar --porta 8791 \
+  --fazendados-url http://127.0.0.1:3001 --dispositivo sim
+```
 
 ## Desenvolvimento na raiz
 

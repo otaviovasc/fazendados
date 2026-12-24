@@ -7,11 +7,12 @@
   <link rel="stylesheet" href="/painel.css">
 
   <script src="/pasture_board.js" defer></script>
+  <script src="/medidor.js" defer></script>
   <script src="/operation.js" defer></script>
   <script src="/painel.js" defer></script>
 </head>
 <body>
-<header><div><strong>MilkMeter · Ordenha</strong><span>Captura local <b id="demoBadge" hidden>· Demonstração</b></span></div></header>
+<header><div><strong>MilkMeter · Ordenha</strong><span><span id="farmLabel">Captura local</span> <b id="demoBadge" hidden>· Demonstração</b></span></div></header>
 <main>
   <nav class="steps" aria-label="Etapas da sessão">
     <button class="step" type="button" data-stage-button="setup" aria-current="step">1 · Sessão</button>
@@ -57,12 +58,13 @@
     </form>
     <p id="setupStatus" class="subtle">A captura segue enquanto o contexto está em aberto.</p>
     <details class="optional-link" id="catalogConnection" hidden>
-      <summary>Conectar ao Fazendados (opcional)</summary>
+      <summary id="catalogSummary">Conectar ao Fazendados (opcional)</summary>
       <form id="catalogConnectForm" class="row">
         <label>Usuário<input id="catalogUser" autocomplete="username"></label>
         <label>Senha<input id="catalogPassword" type="password" autocomplete="current-password"></label>
-        <button type="submit">Conectar</button>
+        <button type="submit" class="primary">Conectar</button>
       </form>
+      <button id="catalogLogout" type="button" hidden>Sair desta conta</button>
       <p id="catalogConnectStatus" class="subtle" aria-live="polite"></p>
     </details>
   </section>
@@ -85,9 +87,9 @@
     <div class="wizard-heading"><span>Preparação · 3 de 3</span><h2 id="cameraStageTitle">Conferir as câmeras</h2></div>
     <p class="subtle">Configure uma vez cada webcam descoberta. O notebook reaproveita o vínculo; T1 é suficiente para iniciar. A captura real permanece em um único processo auxiliar.</p>
     <div class="stations" id="cameraCommissioning">
-      <article class="station camera-card" data-camera-station="T1"><strong>T1 · medidor principal</strong><label>Webcam<select data-camera-select="T1"></select></label><small data-camera-state="T1">Ainda não configurada</small><button type="button" data-camera-test="T1">Testar prévia</button></article>
-      <article class="station camera-card" data-camera-station="T2"><strong>T2 · medidor 2</strong><label>Webcam<select data-camera-select="T2"></select></label><small data-camera-state="T2">Opcional</small><button type="button" data-camera-test="T2">Testar prévia</button></article>
-      <article class="station camera-card" data-camera-station="T3"><strong>T3 · medidor 3</strong><label>Webcam<select data-camera-select="T3"></select></label><small data-camera-state="T3">Opcional</small><button type="button" data-camera-test="T3">Testar prévia</button></article>
+      <article class="station camera-card" data-camera-station="T1"><strong>T1 · medidor principal</strong><label>Webcam<select data-camera-select="T1"></select></label><small data-camera-state="T1">Ainda não configurada</small><button type="button" data-camera-test="T1">Testar prévia</button><button type="button" data-camera-mark="T1" hidden>Marcar régua</button></article>
+      <article class="station camera-card" data-camera-station="T2"><strong>T2 · medidor 2</strong><label>Webcam<select data-camera-select="T2"></select></label><small data-camera-state="T2">Opcional</small><button type="button" data-camera-test="T2">Testar prévia</button><button type="button" data-camera-mark="T2" hidden>Marcar régua</button></article>
+      <article class="station camera-card" data-camera-station="T3"><strong>T3 · medidor 3</strong><label>Webcam<select data-camera-select="T3"></select></label><small data-camera-state="T3">Opcional</small><button type="button" data-camera-test="T3">Testar prévia</button><button type="button" data-camera-mark="T3" hidden>Marcar régua</button></article>
     </div>
     <div class="row actions"><button id="saveCameraBindings" type="button" class="primary">Salvar configuração das webcams</button><span id="cameraSetupStatus" class="subtle" aria-live="polite"></span></div>
     <img id="cameraSetupPreview" alt="Prévia do posto selecionado" hidden>
@@ -99,7 +101,7 @@
       <p id="photoReading" class="subtle">Posicione o cursor na altura da superfície líquida.</p>
     </div>
     <div class="row actions"><button id="startMilking" type="button" class="primary">Iniciar ordenha</button></div>
-    <p class="subtle">Faça o ensaio sintético antes da webcam real. A imagem de calibração fica apenas no posto.</p>
+    <p class="subtle">As fotos e a marcação da régua ficam apenas neste notebook.</p>
   </section>
 
   <section class="stage" data-stage="finish" aria-labelledby="finishTitle" hidden>

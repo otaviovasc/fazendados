@@ -119,6 +119,7 @@ etapa 'Codex' codex_cli
 etapa 'Python e câmeras' python_env
 if etapa 'Clonar o FazenDados' clonar; then
   etapa 'Testes do MilkMeter' testes
+  etapa 'Atalho do MilkMeter' bash "$repo/milk_meter/kit-debian/atalho.sh"
   etapa 'Dependências do app' app
   if (( banco )); then etapa 'Banco local (Docker)' banco_local; fi
 fi

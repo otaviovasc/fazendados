@@ -189,6 +189,36 @@ function tick() {
   text("cameraStatus", `${selectedStation} · ${frame}${disk}`);
 }
 
+let deskDate = "";
+function renderDesk() {
+  const desk = state.desk;
+  if (!desk) return;
+  const catalog = state.live_catalog ?? {};
+  text("farmLabel", catalog.farm_name ?? "Captura local");
+  document.body.classList.toggle("needs-login", !desk.ready);
+  document.body.classList.toggle("signed-out", !desk.signed_in);
+  $("catalogLogout").hidden = !desk.signed_in;
+  $("catalogConnectForm").hidden = desk.signed_in;
+  if (!desk.signed_in) $("catalogConnection").open = true;
+  text("catalogSummary", desk.signed_in ? `Fazendados · ${catalog.connected ? "conectado" : "sem conexão agora"}`
+    : desk.ready ? "Entre de novo no Fazendados para atualizar as vacas" : "Entre no Fazendados para começar");
+  if (desk.failed_animals) text("catalogConnectStatus", `${desk.failed_animals} vaca(s) nova(s) não foram aceitas pelo Fazendados. Confira o cadastro.`);
+  else if (desk.pending_animals) text("catalogConnectStatus", `${desk.pending_animals} vaca(s) nova(s) aguardando envio.`);
+  if (!setupDirty && state.milking?.phase === "setup" && deskDate !== desk.today) {
+    deskDate = desk.today;
+    $("operationalDate").value = desk.today;
+  }
+  for (const station of ["T1", "T2", "T3"]) {
+    const row = desk.stations?.[station], bound = state.camera_setup?.bindings?.[station] || row?.fixed;
+    const mark = document.querySelector(`[data-camera-mark="${station}"]`);
+    mark.hidden = !bound;
+    mark.textContent = row?.scaled ? "Refazer régua" : "Marcar régua";
+    mark.classList.toggle("primary", Boolean(bound) && !row?.scaled);
+    if (bound && !cameraDraft) document.querySelector(`[data-camera-state="${station}"]`).textContent =
+      ["desconectada", "sem_sinal"].includes(row?.camera) ? MilkGauge.cameraHelp[row.camera] : row?.scaled ? "Pronta · régua marcada" : "Falta marcar a régua para ler sozinho";
+  }
+}
+
 function currentStation() {
   return state.stations?.find(station => station.station === selectedStation);
 }
@@ -245,8 +275,10 @@ function render() {
   renderCameraSetup();
   const catalog = state.live_catalog ?? {};
   $("catalogConnection").hidden = !catalog.can_connect;
-  if (catalog.farm_name) text("catalogConnectStatus", `Conectado à Fazenda ${catalog.farm_name}.`);
+  if (catalog.farm_name && (!state.desk || state.desk.signed_in)) text("catalogConnectStatus", `Conectado à Fazenda ${catalog.farm_name}.`);
   renderNetworkState();
+  renderDesk();
+  if (state.desk && !state.desk.ready) return;
   MilkOperation.render(state);
 }
 
@@ -398,7 +430,14 @@ async function refresh() {
     render();
     const phase = state.milking?.phase ?? "setup";
     if (phase !== renderedPhase) {
+      const first = renderedPhase === null;
       renderedPhase = phase;
+      if (first && phase === "closed" && state.desk) {
+        await MilkGauge.post("milking_prepare", {});
+        renderedPhase = null;
+        setTimeout(refresh);
+        return;
+      }
       showStage(phase === "active" ? "milking" : phase === "closed" ? "finish" : "setup");
     }
   } catch {
@@ -478,6 +517,7 @@ for (const kind of ["accept", "skip", "undo"]) {
   $(kind).onclick = () => { if (selected) action(kind, { cycle_id: selected }); };
 }
 document.addEventListener("keydown", event => {
+  if (MilkGauge.isOpen()) return;
   if (event.key !== "Tab" && event.key !== "Shift" && event.key !== "Control" && event.key !== "Alt") {
     activity[$("role").value].actions++;
   }
@@ -629,13 +669,22 @@ document.querySelectorAll("[data-camera-select]").forEach(select => {
     text("cameraSetupStatus", "Alterações ainda não salvas.");
   });
 });
+document.querySelectorAll("[data-camera-mark]").forEach(button => {
+  button.addEventListener("click", () => {
+    const station = button.dataset.cameraMark;
+    MilkGauge.calibrate(station, state.desk?.stations?.[station]?.rotation ?? 0, refresh);
+  });
+});
+$("catalogLogout").onclick = () => action("logout", {}, "catalogConnectStatus");
 document.querySelectorAll("[data-camera-test]").forEach(button => {
   button.addEventListener("click", () => {
     selectedStation = button.dataset.cameraTest;
+    if (state.desk) action("aim", { station: selectedStation }, "cameraSetupStatus");
     const preview = $("cameraSetupPreview");
     preview.src = `/preview.png?station=${encodeURIComponent(selectedStation)}&t=${Date.now()}`;
     preview.hidden = false;
-    text("cameraSetupStatus", `${selectedStation}: prévia solicitada. A captura continua em processo único.`);
+    preview.scrollIntoView({ block: "nearest" });
+    text("cameraSetupStatus", state.desk ? "A imagem aparece aqui embaixo em alguns segundos." : `${selectedStation}: prévia solicitada. A captura continua em processo único.`);
   });
 });
 async function saveCameraSetup() {
@@ -683,7 +732,8 @@ $("catalogConnectForm").onsubmit = async event => {
   text("catalogConnectStatus", "Conectando ao Fazendados…");
   const result = await action("connect_catalog", { username: user, password }, "catalogConnectStatus");
   $("catalogPassword").value = "";
-  if (result) text("catalogConnectStatus", "Conexão solicitada. A Fazenda será exibida quando o serviço confirmar.");
+  if (result && state.desk) $("catalogConnection").open = false;
+  if (result) text("catalogConnectStatus", state.desk ? "Conectado. Não precisa entrar de novo neste notebook." : "Conexão solicitada. A Fazenda será exibida quando o serviço confirmar.");
 };
 
 function photoCursor(y) {

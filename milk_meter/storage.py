@@ -62,6 +62,15 @@ CREATE TABLE IF NOT EXISTS outbox (
     farm_id TEXT NOT NULL REFERENCES farm, cycle_id TEXT NOT NULL REFERENCES cycles, revision INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'sombra', error TEXT, PRIMARY KEY(farm_id, cycle_id, revision)
 );
+CREATE TABLE IF NOT EXISTS local_animals (
+    id TEXT PRIMARY KEY, farm_id TEXT NOT NULL REFERENCES farm, name TEXT NOT NULL, tag TEXT,
+    group_id TEXT, date TEXT NOT NULL, created_at TEXT NOT NULL, remote_id TEXT, error TEXT
+);
+CREATE TABLE IF NOT EXISTS photos (
+    id INTEGER PRIMARY KEY, farm_id TEXT NOT NULL REFERENCES farm, session_id TEXT NOT NULL REFERENCES sessions,
+    cycle_id TEXT REFERENCES cycles, station TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, path TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS photo_cycle ON photos(cycle_id, kind);
 """
 
 def utc_now():
@@ -98,8 +107,8 @@ class Store:
                 self.db.execute("PRAGMA foreign_keys=ON")
                 if self.db.execute(
                     """SELECT COUNT(*) FROM sqlite_master WHERE type='table'
-                       AND name IN ('milking_runs','camera_bindings')"""
-                ).fetchone()[0] != 2:
+                       AND name IN ('milking_runs','camera_bindings','local_animals','photos')"""
+                ).fetchone()[0] != 4:
                     self.db.executescript(SCHEMA)
                     self.db.execute("""INSERT OR IGNORE INTO station_state
                                        SELECT session_id,farm_id,'T1',data FROM detector""")
@@ -134,6 +143,14 @@ class Store:
     def cache(self):
         row = self.db.execute("SELECT data FROM cache WHERE farm_id=?", (self.farm_id,)).fetchone()
         return json.loads(row["data"]) if row else {}
+
+    def animals(self):
+        """Cadastro em cache mais os Animais criados aqui que ainda não chegaram ao Fazendados."""
+        local = [{"id": row["id"], "name": row["name"], "tag": row["tag"], "local": True}
+                 for row in self.db.execute(
+                     "SELECT id,name,tag FROM local_animals WHERE farm_id=? AND remote_id IS NULL ORDER BY created_at",
+                     (self.farm_id,))]
+        return [*self.cache().get("animals", []), *local]
 
     def import_snapshot(self, snapshot):
         """Projeção do snapshot autorizado de /api/bootstrap, com escopo pré-configurado."""
@@ -454,7 +471,7 @@ class Store:
                     ).fetchone()
                     if payload["expected_latest"] != (latest_row["id"] if latest_row else None):
                         return {"ok": False, "reason": "preselecao_desatualizada"}
-                if animal_id is not None and not any(a["id"] == animal_id for a in self.cache().get("animals", [])):
+                if animal_id is not None and not any(a["id"] == animal_id for a in self.animals()):
                     return {"ok": False, "reason": "animal_ativo_indisponivel"}
                 # A cow already assigned to another active station is not
                 # moved.  The current station keeps capturing anonymously.
@@ -506,7 +523,7 @@ class Store:
             changes = {}
             if kind == "identify":
                 animal_id = payload.get("animal_id")
-                if animal_id is not None and not any(a["id"] == animal_id for a in self.cache().get("animals", [])):
+                if animal_id is not None and not any(a["id"] == animal_id for a in self.animals()):
                     raise ValueError("Animal ativo indisponível no cache local.")
                 changes["animal_id"] = animal_id
             elif kind == "position":
@@ -721,7 +738,7 @@ class Store:
         return {"value": None, "source": "incerta", "count": count}
 
     def lot_hints(self, session):
-        animals = {a["id"]: a for a in self.cache().get("animals", [])}
+        animals = {a["id"]: a for a in self.animals()}
         rows = self.db.execute(
             """SELECT s.shift,s.id AS session_id,c.started_at,c.id,c.revision,c.data,ctx.first_group_id
                FROM cycles c JOIN sessions s ON c.session_id=s.id AND c.farm_id=s.farm_id
@@ -898,7 +915,7 @@ class Store:
                                  "capture_ready": worker.get("mode", "captura") == "captura"
                                  and bool(worker.get("last_frame_at")) and not open_gap})
             return dict(farm_id=self.farm_id, session=session, active=stations[0]["active"],
-                        cycles=cycles, animals=self.cache().get("animals", []), gaps=gaps, position=state.get("position"),
+                        cycles=cycles, animals=self.animals(), gaps=gaps, position=state.get("position"),
                         last_frame_at=state.get("last_frame_at"), mode=state.get("mode", "captura"), counts=counts,
                         stations=stations, milking=self.milking(),
                         camera_setup=setup_snapshot(self, session is not None and session["mode"] == "demo"),
